@@ -54,8 +54,8 @@ export function DraftsList({ posts }: { posts: DraftPost[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-xl border border-border bg-card p-4">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
           <Select label="Status" value={status} onChange={(v) => setStatus(v as StatusFilter)}>
             <option value="all">Tutti</option>
             <option value="pending">Pending</option>
@@ -79,7 +79,7 @@ export function DraftsList({ posts }: { posts: DraftPost[] }) {
             ))}
           </Select>
 
-          <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs">
+          <label className="col-span-2 flex flex-col gap-1 text-xs sm:min-w-[220px] sm:flex-1">
             <span className="text-muted">Cerca nel titolo / testo</span>
             <input
               type="search"
@@ -98,7 +98,7 @@ export function DraftsList({ posts }: { posts: DraftPost[] }) {
                 setAge("all");
                 setQuery("");
               }}
-              className="ml-auto self-end rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:bg-muted/10"
+              className="col-span-2 rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:bg-muted/10 sm:col-span-1 sm:ml-auto"
             >
               Resetta ({activeFilters})
             </button>
