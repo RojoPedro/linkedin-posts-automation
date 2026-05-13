@@ -155,10 +155,9 @@ alter table public.linkedin_auth     enable row level security;
 -- ----------------------------------------------------------------------------
 -- Seed: newsletter di partenza
 -- ----------------------------------------------------------------------------
+-- Esempi di fonti — sostituisci con feed che ti interessano davvero.
+-- Suggerimento categorie: tech, ai, business, product, finance, design, ...
 insert into public.sources (name, rss_url, category) values
-  ('The Pragmatic Engineer', 'https://newsletter.pragmaticengineer.com/feed', 'tech'),
-  ('Hacker News Front Page', 'https://hnrss.org/frontpage', 'tech'),
-  ('Stratechery', 'https://stratechery.com/feed/', 'business'),
-  ('One Useful Thing', 'https://www.oneusefulthing.org/feed', 'ai'),
-  ('Lenny''s Newsletter', 'https://www.lennysnewsletter.com/feed', 'product')
+  ('Example Tech Newsletter', 'https://example.com/tech/feed', 'tech'),
+  ('Example AI Newsletter', 'https://example.com/ai/feed', 'ai')
 on conflict (rss_url) do nothing;
