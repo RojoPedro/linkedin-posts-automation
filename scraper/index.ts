@@ -109,26 +109,58 @@ async function scrapePost(
   try {
     const url = `https://www.linkedin.com/feed/update/${encodeURIComponent(urn)}/`;
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
-    await page.waitForTimeout(3500);
 
-    // Espandi i contatori scrollando un po' (a volte sono lazy)
-    await page.evaluate(() => window.scrollBy(0, 400));
-    await page.waitForTimeout(800);
+    // Aspetta che la zona social-counts compaia (lazy-loaded)
+    await page.waitForSelector(".social-details-social-counts, .feed-shared-social-action-bar", {
+      timeout: 8_000,
+    }).catch(() => undefined);
+    await page.waitForTimeout(2000);
 
+    // Scroll per innescare eventuale lazy load aggiuntivo
+    await page.evaluate(() => window.scrollBy(0, 600));
+    await page.waitForTimeout(1500);
+
+    // 1) Tentativo DOM-based: cerca elementi con aria-label che contiene il counter
+    const domCounts = await page.evaluate(() => {
+      const out: { likes: number | null; comments: number | null } = { likes: null, comments: null };
+      const candidates = Array.from(document.querySelectorAll<HTMLElement>("[aria-label]"));
+      for (const el of candidates) {
+        const label = (el.getAttribute("aria-label") || "").toLowerCase();
+        const m = label.match(/([\d.,]+)\s*([kkmm])?\s*(reaction|reactions|reazione|reazioni|mi piace|like|likes|comment|comments|commento|commenti)/i);
+        if (!m) continue;
+        const raw = m[1];
+        const suffix = (m[2] || "").toLowerCase();
+        let n = parseFloat(raw.replace(/\./g, "").replace(",", "."));
+        if (!Number.isFinite(n)) continue;
+        if (suffix === "k") n *= 1000;
+        if (suffix === "m") n *= 1_000_000;
+        const kind = m[3].toLowerCase();
+        if (out.likes === null && /reaction|reazione|reazioni|mi piace|like/.test(kind)) {
+          out.likes = Math.round(n);
+        } else if (out.comments === null && /comment|commento|commenti/.test(kind)) {
+          out.comments = Math.round(n);
+        }
+      }
+      return out;
+    });
+
+    // 2) Tentativo testuale di fallback sul body
     const text = await page.innerText("body");
+    const textLikes =
+      text.match(/([\d.,]+\s*[kKmM]?)\s+(?:reaction|reactions|reazione|reazioni)/i)?.[1] ||
+      text.match(/([\d.,]+\s*[kKmM]?)\s+(?:mi piace|likes?)/i)?.[1] ||
+      null;
+    const textComments =
+      text.match(/([\d.,]+\s*[kKmM]?)\s+(?:comment|comments|commento|commenti)/i)?.[1] || null;
 
-    const reactionsMatch =
-      text.match(/([\d.,]+\s*[kKmM]?)\s+(?:reaction|reactions|reazione|reazioni)/i) ||
-      text.match(/([\d.,]+\s*[kKmM]?)\s+(?:mi piace|likes?)/i);
+    const likes = domCounts.likes ?? (textLikes ? parseCount(textLikes) ?? 0 : 0);
+    const comments = domCounts.comments ?? (textComments ? parseCount(textComments) ?? 0 : 0);
 
-    const commentsMatch =
-      text.match(/([\d.,]+\s*[kKmM]?)\s+(?:comment|comments|commento|commenti)/i);
+    console.log(
+      `[scraper]   detail: dom={l:${domCounts.likes},c:${domCounts.comments}} text={l:${textLikes},c:${textComments}}`,
+    );
 
-    return {
-      linkedin_post_id: urn,
-      likes: reactionsMatch ? parseCount(reactionsMatch[1]) ?? 0 : 0,
-      comments: commentsMatch ? parseCount(commentsMatch[1]) ?? 0 : 0,
-    };
+    return { linkedin_post_id: urn, likes, comments };
   } finally {
     await page.close();
   }

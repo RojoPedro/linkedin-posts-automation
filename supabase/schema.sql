@@ -111,6 +111,7 @@ create table if not exists public.daily_analytics (
   daily_new_likes             int not null default 0,
   daily_new_comments          int not null default 0,
   posts_published_today       int not null default 0,
+  is_mock                     boolean not null default false,  -- dati seed illustrativi
   created_at                  timestamptz not null default now()
 );
 
@@ -154,7 +155,10 @@ alter table public.linkedin_auth     enable row level security;
 -- ----------------------------------------------------------------------------
 -- Seed: newsletter di partenza
 -- ----------------------------------------------------------------------------
-insert into public.sources (name, rss_url) values
-  ('The Pragmatic Engineer', 'https://newsletter.pragmaticengineer.com/feed'),
-  ('Hacker News Front Page', 'https://hnrss.org/frontpage')
+insert into public.sources (name, rss_url, category) values
+  ('The Pragmatic Engineer', 'https://newsletter.pragmaticengineer.com/feed', 'tech'),
+  ('Hacker News Front Page', 'https://hnrss.org/frontpage', 'tech'),
+  ('Stratechery', 'https://stratechery.com/feed/', 'business'),
+  ('One Useful Thing', 'https://www.oneusefulthing.org/feed', 'ai'),
+  ('Lenny''s Newsletter', 'https://www.lennysnewsletter.com/feed', 'product')
 on conflict (rss_url) do nothing;

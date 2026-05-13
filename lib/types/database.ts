@@ -64,6 +64,7 @@ type DailyAnalyticsRow = {
   daily_new_likes: number;
   daily_new_comments: number;
   posts_published_today: number;
+  is_mock: boolean;
   created_at: string;
 };
 
@@ -125,7 +126,7 @@ export type Database = {
       };
       daily_analytics: {
         Row: DailyAnalyticsRow;
-        Insert: WithDefaults<DailyAnalyticsRow, "id" | "created_at">;
+        Insert: WithDefaults<DailyAnalyticsRow, "id" | "created_at" | "is_mock">;
         Update: Partial<DailyAnalyticsRow>;
         Relationships: [];
       };

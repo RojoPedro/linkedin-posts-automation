@@ -59,7 +59,9 @@ export default async function OverviewPage({
       {authed && <LinkedInBanner auth={linkedinAuth} flash={flash} />}
 
       <section
-        className={`grid gap-4 ${authed ? "grid-cols-2 md:grid-cols-4" : "grid-cols-1 sm:grid-cols-3"}`}
+        className={`grid gap-3 sm:gap-4 ${
+          authed ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2 sm:grid-cols-3"
+        }`}
       >
         <Stat label="Follower" value={latestProfile?.followers ?? "—"} />
         <Stat label="Connessioni" value={latestProfile?.connections ?? "—"} />
@@ -67,8 +69,10 @@ export default async function OverviewPage({
         {authed && <Stat label="Draft da revisionare" value={draftCount ?? 0} />}
       </section>
 
-      <section className="rounded-xl border border-border bg-card p-6">
-        <h2 className="mb-4 text-lg font-medium">Interazioni giornaliere (ultimi 90gg)</h2>
+      <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
+        <h2 className="mb-4 text-base font-medium sm:text-lg">
+          Interazioni giornaliere (ultimi 90gg)
+        </h2>
         <GrowthChart data={analytics ?? []} />
       </section>
     </div>
@@ -77,9 +81,9 @@ export default async function OverviewPage({
 
 function Stat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="text-xs uppercase tracking-wide text-muted">{label}</div>
-      <div className="mt-1 text-2xl font-semibold">{value}</div>
+    <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
+      <div className="text-[10px] uppercase tracking-wide text-muted sm:text-xs">{label}</div>
+      <div className="mt-1 text-xl font-semibold sm:text-2xl">{value}</div>
     </div>
   );
 }
