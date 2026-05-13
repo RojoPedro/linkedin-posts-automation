@@ -15,16 +15,20 @@ export interface DraftPost {
   generated_post: string | null;
 }
 
-type BusyAction = "generate" | "publish" | "delete" | null;
+type BusyAction = "generate" | "publish" | "delete" | "save" | null;
 type ConfirmAction = "publish" | "delete" | null;
 
 export function DraftRow({ post }: { post: DraftPost }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [text, setText] = useState(post.generated_post ?? "");
+  const [savedText, setSavedText] = useState(post.generated_post ?? "");
   const [busy, setBusy] = useState<BusyAction>(null);
   const [confirming, setConfirming] = useState<ConfirmAction>(null);
+  const [justSaved, setJustSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isDirty = text !== savedText;
 
   // Auto-revert dello stato "conferma" dopo 4 secondi senza click
   useEffect(() => {
@@ -41,6 +45,30 @@ export function DraftRow({ post }: { post: DraftPost }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "errore");
       setText(data.generated_post);
+      setSavedText(data.generated_post);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleSave() {
+    if (!isDirty) return;
+    setBusy("save");
+    setError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "errore");
+      setSavedText(text);
+      setJustSaved(true);
+      setTimeout(() => setJustSaved(false), 1800);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -143,7 +171,9 @@ export function DraftRow({ post }: { post: DraftPost }) {
             className="w-full resize-y rounded-lg border border-border bg-background p-3 font-mono text-sm"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-muted">{text.length} caratteri</span>
+            <span className="text-xs text-muted">
+              {text.length} caratteri{isDirty && !justSaved ? " · non salvato" : ""}
+            </span>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={handleDelete}
@@ -162,6 +192,17 @@ export function DraftRow({ post }: { post: DraftPost }) {
                 className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted/10 disabled:opacity-50"
               >
                 {busy === "generate" ? "Generando…" : post.status === "pending" ? "Genera draft" : "Rigenera"}
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={busy !== null || !isDirty || text.length === 0}
+                className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted/10 disabled:opacity-50"
+              >
+                {busy === "save"
+                  ? "Salvando…"
+                  : justSaved
+                    ? "Salvato ✓"
+                    : "Salva"}
               </button>
               <button
                 onClick={handlePublish}
