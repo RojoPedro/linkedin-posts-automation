@@ -1,0 +1,66 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createServiceClient } from "@/lib/supabase/server";
+import { publishLinkedInPost } from "@/lib/linkedin";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const bodySchema = z.object({
+  // Permette di pubblicare un testo modificato dalla dashboard senza salvare prima.
+  text: z.string().min(1).max(3000).optional(),
+});
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = createServiceClient();
+
+  const json = await req.json().catch(() => ({}));
+  const parsed = bodySchema.safeParse(json);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid body" }, { status: 400 });
+  }
+
+  const { data: post, error } = await supabase
+    .from("posts")
+    .select("id, generated_post, status")
+    .eq("id", id)
+    .single();
+
+  if (error || !post) {
+    return NextResponse.json({ error: "post not found" }, { status: 404 });
+  }
+  if (post.status === "published") {
+    return NextResponse.json({ error: "post already published" }, { status: 400 });
+  }
+
+  const text = parsed.data.text ?? post.generated_post;
+  if (!text) {
+    return NextResponse.json({ error: "no text to publish" }, { status: 400 });
+  }
+
+  try {
+    const { urn } = await publishLinkedInPost(text);
+
+    const { error: updateError } = await supabase
+      .from("posts")
+      .update({
+        status: "published",
+        linkedin_post_id: urn,
+        generated_post: text,
+        published_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+
+    if (updateError) {
+      return NextResponse.json({ error: updateError.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ ok: true, urn });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : String(err) },
+      { status: 500 },
+    );
+  }
+}

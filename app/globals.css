@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 250 250 250;
+  --foreground: 17 17 17;
+  --card: 255 255 255;
+  --muted: 100 116 139;
+  --border: 226 232 240;
+  --accent: 14 118 168;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: 10 10 12;
+    --foreground: 240 240 240;
+    --card: 22 22 26;
+    --muted: 148 163 184;
+    --border: 38 41 50;
+    --accent: 56 189 248;
+  }
+}
+
+html, body {
+  @apply bg-background text-foreground;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
