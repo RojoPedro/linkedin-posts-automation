@@ -1,0 +1,150 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { DraftRow, type DraftPost } from "@/components/draft-row";
+
+type StatusFilter = "all" | "pending" | "draft";
+type AgeFilter = "all" | "fresh" | "week" | "older";
+
+const AGE_LABELS: Record<AgeFilter, string> = {
+  all: "Qualsiasi",
+  fresh: "Ultime 48h",
+  week: "Ultima settimana",
+  older: "Oltre una settimana",
+};
+
+export function DraftsList({ posts }: { posts: DraftPost[] }) {
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [topic, setTopic] = useState<string>("all");
+  const [age, setAge] = useState<AgeFilter>("all");
+  const [query, setQuery] = useState("");
+
+  const topics = useMemo(() => {
+    const s = new Set(posts.map((p) => p.topic));
+    return Array.from(s).sort();
+  }, [posts]);
+
+  const filtered = useMemo(() => {
+    const now = Date.now();
+    const q = query.trim().toLowerCase();
+    return posts.filter((p) => {
+      if (status !== "all" && p.status !== status) return false;
+      if (topic !== "all" && p.topic !== topic) return false;
+      if (q) {
+        const haystack = `${p.source_title ?? ""} ${p.source_text}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      if (age !== "all") {
+        const ref = p.source_pub_date ?? p.created_at;
+        const ageMs = now - new Date(ref).getTime();
+        const ageDays = ageMs / 86_400_000;
+        if (age === "fresh" && ageDays > 2) return false;
+        if (age === "week" && (ageDays > 7 || ageDays <= 2)) return false;
+        if (age === "older" && ageDays <= 7) return false;
+      }
+      return true;
+    });
+  }, [posts, status, topic, age, query]);
+
+  const activeFilters =
+    (status !== "all" ? 1 : 0) +
+    (topic !== "all" ? 1 : 0) +
+    (age !== "all" ? 1 : 0) +
+    (query ? 1 : 0);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Select label="Status" value={status} onChange={(v) => setStatus(v as StatusFilter)}>
+            <option value="all">Tutti</option>
+            <option value="pending">Pending</option>
+            <option value="draft">Draft</option>
+          </Select>
+
+          <Select label="Argomento" value={topic} onChange={(v) => setTopic(v)}>
+            <option value="all">Tutti</option>
+            {topics.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </Select>
+
+          <Select label="Eta&apos; articolo" value={age} onChange={(v) => setAge(v as AgeFilter)}>
+            {Object.entries(AGE_LABELS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </Select>
+
+          <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs">
+            <span className="text-muted">Cerca nel titolo / testo</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="es. AI, payments, kubernetes…"
+              className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none focus:border-accent"
+            />
+          </label>
+
+          {activeFilters > 0 && (
+            <button
+              onClick={() => {
+                setStatus("all");
+                setTopic("all");
+                setAge("all");
+                setQuery("");
+              }}
+              className="ml-auto self-end rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:bg-muted/10"
+            >
+              Resetta ({activeFilters})
+            </button>
+          )}
+        </div>
+        <div className="mt-3 text-xs text-muted">
+          {filtered.length} di {posts.length} draft
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted">
+          Nessun draft corrisponde ai filtri attivi.
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {filtered.map((p) => (
+            <DraftRow key={p.id} post={p} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Select({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-xs">
+      <span className="text-muted">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm outline-none focus:border-accent"
+      >
+        {children}
+      </select>
+    </label>
+  );
+}

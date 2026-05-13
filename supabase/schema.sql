@@ -14,6 +14,7 @@ create table if not exists public.sources (
   name            text not null,
   rss_url         text not null unique,
   active          boolean not null default true,
+  category        text not null default 'tech',  -- propagato a posts.topic
   last_fetched_at timestamptz,
   last_entry_guid text  -- per deduplicare entry RSS gia' ingestiti
 );
@@ -34,6 +35,8 @@ create table if not exists public.posts (
   source_text       text not null,
   source_url        text,        -- link originale alla newsletter / articolo
   source_title      text,
+  source_pub_date   timestamptz, -- data di pubblicazione dell'articolo originale (dal feed)
+  topic             text not null default 'tech',
 
   generated_post    text,        -- output LLM
   status            post_status not null default 'pending',
@@ -48,9 +51,11 @@ create table if not exists public.posts (
   last_scraped_at   timestamptz
 );
 
-create index if not exists posts_status_idx       on public.posts(status);
-create index if not exists posts_created_at_idx   on public.posts(created_at desc);
-create index if not exists posts_published_at_idx on public.posts(published_at desc) where status = 'published';
+create index if not exists posts_status_idx          on public.posts(status);
+create index if not exists posts_created_at_idx      on public.posts(created_at desc);
+create index if not exists posts_published_at_idx    on public.posts(published_at desc) where status = 'published';
+create index if not exists posts_topic_idx           on public.posts(topic);
+create index if not exists posts_source_pub_date_idx on public.posts(source_pub_date desc);
 
 -- trigger updated_at
 create or replace function public.set_updated_at()

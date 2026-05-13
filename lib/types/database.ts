@@ -13,6 +13,7 @@ type SourcesRow = {
   name: string;
   rss_url: string;
   active: boolean;
+  category: string;
   last_fetched_at: string | null;
   last_entry_guid: string | null;
 };
@@ -25,6 +26,8 @@ type PostsRow = {
   source_text: string;
   source_url: string | null;
   source_title: string | null;
+  source_pub_date: string | null;
+  topic: string;
   generated_post: string | null;
   status: PostStatus;
   linkedin_post_id: string | null;
@@ -89,7 +92,7 @@ export type Database = {
     Tables: {
       sources: {
         Row: SourcesRow;
-        Insert: WithDefaults<SourcesRow, "id" | "created_at" | "active">;
+        Insert: WithDefaults<SourcesRow, "id" | "created_at" | "active" | "category">;
         Update: Partial<SourcesRow>;
         Relationships: [];
       };
@@ -97,7 +100,13 @@ export type Database = {
         Row: PostsRow;
         Insert: WithDefaults<
           PostsRow,
-          "id" | "created_at" | "updated_at" | "current_likes" | "current_comments" | "status"
+          | "id"
+          | "created_at"
+          | "updated_at"
+          | "current_likes"
+          | "current_comments"
+          | "status"
+          | "topic"
         >;
         Update: Partial<PostsRow>;
         Relationships: [];

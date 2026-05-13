@@ -55,6 +55,15 @@ STILE:
 Output: SOLO il testo del post finale. Niente preamboli, niente virgolette esterne,
 niente note esplicative, niente "Ecco il post:".`;
 
+// Newsletter molto lunghe (alcuni Pragmatic Engineer > 20k chars) saturano il
+// context utile. La parte rilevante e' quasi sempre nei primi paragrafi.
+const MAX_SOURCE_CHARS = 8000;
+
+function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  return text.slice(0, max) + "\n\n[...testo troncato per limite contesto]";
+}
+
 export async function generateLinkedInPost(args: {
   sourceTitle?: string | null;
   sourceUrl?: string | null;
@@ -70,7 +79,7 @@ export async function generateLinkedInPost(args: {
   const userPrompt = [
     args.sourceTitle ? `Titolo: ${args.sourceTitle}` : null,
     args.sourceUrl ? `URL sorgente da includere nel post: ${args.sourceUrl}` : null,
-    `\nContenuto:\n${args.sourceText}`,
+    `\nContenuto:\n${truncate(args.sourceText, MAX_SOURCE_CHARS)}`,
   ]
     .filter(Boolean)
     .join("\n");

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { setSessionCookie, verifyPassword } from "@/lib/dashboard-auth";
+import { setPasswordSession, verifyPassword } from "@/lib/dashboard-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +10,10 @@ const bodySchema = z.object({
   next: z.string().optional(),
 });
 
+/**
+ * Legacy password login. Mantenuto per backward compat: se DASHBOARD_PASSWORD
+ * e' settata e l'utente non vuole o non puo' usare Google OAuth.
+ */
 export async function POST(req: Request) {
   const json = await req.json().catch(() => null);
   const parsed = bodySchema.safeParse(json);
@@ -23,11 +27,10 @@ export async function POST(req: Request) {
 
   const next = sanitizeNext(parsed.data.next);
   const res = NextResponse.json({ ok: true, next });
-  setSessionCookie(res);
+  setPasswordSession(res);
   return res;
 }
 
-// Accetta solo path relativi (no full URLs) per evitare open redirect.
 function sanitizeNext(next: string | undefined): string {
   if (!next) return "/";
   if (!next.startsWith("/")) return "/";

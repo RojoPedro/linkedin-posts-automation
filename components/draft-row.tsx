@@ -1,24 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-interface Post {
+export interface DraftPost {
   id: string;
   created_at: string;
   status: "pending" | "draft" | "published" | "archived";
+  topic: string;
   source_title: string | null;
   source_url: string | null;
   source_text: string;
+  source_pub_date: string | null;
   generated_post: string | null;
 }
 
-export function DraftRow({ post }: { post: Post }) {
+type BusyAction = "generate" | "publish" | "delete" | null;
+type ConfirmAction = "publish" | "delete" | null;
+
+export function DraftRow({ post }: { post: DraftPost }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [text, setText] = useState(post.generated_post ?? "");
-  const [busy, setBusy] = useState<null | "generate" | "publish">(null);
+  const [busy, setBusy] = useState<BusyAction>(null);
+  const [confirming, setConfirming] = useState<ConfirmAction>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Auto-revert dello stato "conferma" dopo 4 secondi senza click
+  useEffect(() => {
+    if (!confirming) return;
+    const t = setTimeout(() => setConfirming(null), 4000);
+    return () => clearTimeout(t);
+  }, [confirming]);
 
   async function handleGenerate() {
     setBusy("generate");
@@ -37,7 +50,11 @@ export function DraftRow({ post }: { post: Post }) {
   }
 
   async function handlePublish() {
-    if (!confirm("Pubblicare su LinkedIn?")) return;
+    if (confirming !== "publish") {
+      setConfirming("publish");
+      return;
+    }
+    setConfirming(null);
     setBusy("publish");
     setError(null);
     try {
@@ -56,29 +73,61 @@ export function DraftRow({ post }: { post: Post }) {
     }
   }
 
+  async function handleDelete() {
+    if (confirming !== "delete") {
+      setConfirming("delete");
+      return;
+    }
+    setConfirming(null);
+    setBusy("delete");
+    setError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "errore");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setBusy(null);
+    }
+  }
+
+  const pubDate = post.source_pub_date ? new Date(post.source_pub_date) : new Date(post.created_at);
+  const ageDays = Math.floor((Date.now() - pubDate.getTime()) / 86_400_000);
+  const ageLabel = formatAge(ageDays);
+
   return (
     <article className="rounded-xl border border-border bg-card p-4">
       <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs text-muted">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
             <StatusBadge status={post.status} />
-            <span>{new Date(post.created_at).toLocaleString("it-IT")}</span>
+            <TopicBadge topic={post.topic} />
+            <span>·</span>
+            <span title={pubDate.toLocaleString("it-IT")}>{ageLabel}</span>
           </div>
-          <h3 className="mt-1 truncate text-base font-medium">{post.source_title ?? "(no title)"}</h3>
-          {post.source_url && (
+          <h3 className="mt-1.5 truncate text-base font-medium">
+            {post.source_title ?? "(senza titolo)"}
+          </h3>
+          {post.source_url ? (
             <a
               href={post.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-accent hover:underline"
+              className="mt-0.5 inline-flex items-center gap-1 text-xs text-accent hover:underline"
             >
-              {new URL(post.source_url).hostname}
+              <ExternalLinkIcon />
+              {safeHost(post.source_url)}
             </a>
+          ) : (
+            <span className="mt-0.5 inline-block text-xs text-yellow-600">
+              ⚠ articolo sorgente senza URL
+            </span>
           )}
         </div>
         <button
           onClick={() => setExpanded((v) => !v)}
-          className="text-sm text-muted hover:text-foreground"
+          className="shrink-0 text-sm text-muted hover:text-foreground"
         >
           {expanded ? "Chiudi" : "Apri"}
         </button>
@@ -91,11 +140,22 @@ export function DraftRow({ post }: { post: Post }) {
             onChange={(e) => setText(e.target.value)}
             placeholder={post.status === "pending" ? "Genera il draft per popolare questo campo" : ""}
             rows={10}
-            className="w-full resize-y rounded-lg border border-border bg-background p-3 text-sm font-mono"
+            className="w-full resize-y rounded-lg border border-border bg-background p-3 font-mono text-sm"
           />
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-muted">{text.length} caratteri</span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={handleDelete}
+                disabled={busy !== null}
+                className={`rounded-lg border px-3 py-1.5 text-sm transition-colors disabled:opacity-50 ${
+                  confirming === "delete"
+                    ? "border-red-500 bg-red-500/10 text-red-600"
+                    : "border-border text-muted hover:border-red-400 hover:text-red-500"
+                }`}
+              >
+                {busy === "delete" ? "Eliminando…" : confirming === "delete" ? "Conferma elimina" : "Elimina"}
+              </button>
               <button
                 onClick={handleGenerate}
                 disabled={busy !== null}
@@ -106,9 +166,11 @@ export function DraftRow({ post }: { post: Post }) {
               <button
                 onClick={handlePublish}
                 disabled={busy !== null || text.length === 0}
-                className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium text-white transition-colors disabled:opacity-50 ${
+                  confirming === "publish" ? "bg-amber-600 hover:bg-amber-700" : "bg-accent hover:opacity-90"
+                }`}
               >
-                {busy === "publish" ? "Pubblicando…" : "Pubblica"}
+                {busy === "publish" ? "Pubblicando…" : confirming === "publish" ? "Conferma pubblica" : "Pubblica"}
               </button>
             </div>
           </div>
@@ -126,16 +188,62 @@ export function DraftRow({ post }: { post: Post }) {
   );
 }
 
-function StatusBadge({ status }: { status: Post["status"] }) {
-  const map: Record<Post["status"], string> = {
-    pending: "bg-yellow-500/20 text-yellow-600",
-    draft: "bg-blue-500/20 text-blue-600",
-    published: "bg-green-500/20 text-green-600",
-    archived: "bg-gray-500/20 text-gray-500",
+function StatusBadge({ status }: { status: DraftPost["status"] }) {
+  const map: Record<DraftPost["status"], string> = {
+    pending: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400",
+    draft: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+    published: "bg-green-500/15 text-green-700 dark:text-green-400",
+    archived: "bg-gray-500/15 text-gray-500",
   };
   return (
     <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${map[status]}`}>
       {status}
     </span>
   );
+}
+
+function TopicBadge({ topic }: { topic: string }) {
+  return (
+    <span className="rounded border border-border px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted">
+      {topic}
+    </span>
+  );
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="11"
+      height="11"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </svg>
+  );
+}
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+function formatAge(days: number): string {
+  if (days <= 0) return "oggi";
+  if (days === 1) return "ieri";
+  if (days < 7) return `${days} giorni fa`;
+  if (days < 30) return `${Math.floor(days / 7)} settimane fa`;
+  if (days < 365) return `${Math.floor(days / 30)} mesi fa`;
+  return `${Math.floor(days / 365)} anni fa`;
 }

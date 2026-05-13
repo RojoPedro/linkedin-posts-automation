@@ -45,6 +45,8 @@ export async function GET(req: Request) {
           source_text: e.contentText,
           source_title: e.title,
           source_url: e.link,
+          source_pub_date: e.pubDate ? e.pubDate.toISOString() : null,
+          topic: source.category,
           status: "pending" as const,
         }));
 

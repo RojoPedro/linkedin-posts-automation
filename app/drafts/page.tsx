@@ -1,6 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { isAuthenticated } from "@/lib/dashboard-auth";
-import { DraftRow } from "@/components/draft-row";
+import { DraftsList } from "@/components/drafts-list";
 import { UnauthorizedCallout } from "@/components/unauthorized-callout";
 
 export const dynamic = "force-dynamic";
@@ -13,23 +13,25 @@ export default async function DraftsPage() {
       <header>
         <h1 className="text-2xl font-semibold">Drafts</h1>
         <p className="mt-1 text-sm text-muted">
-          Newsletter ingested + draft generati. Revisiona, modifica e pubblica.
+          Newsletter ingested + draft generati. Filtra, revisiona, modifica, pubblica.
         </p>
       </header>
 
-      {authed ? <DraftsList /> : <UnauthorizedCallout next="/drafts" />}
+      {authed ? <Loaded /> : <UnauthorizedCallout next="/drafts" />}
     </div>
   );
 }
 
-async function DraftsList() {
+async function Loaded() {
   const supabase = createServiceClient();
   const { data: posts, error } = await supabase
     .from("posts")
-    .select("id, created_at, status, source_title, source_url, source_text, generated_post")
+    .select(
+      "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post",
+    )
     .in("status", ["pending", "draft"])
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(200);
 
   if (error) {
     return (
@@ -47,11 +49,5 @@ async function DraftsList() {
     );
   }
 
-  return (
-    <div className="flex flex-col gap-3">
-      {posts!.map((p) => (
-        <DraftRow key={p.id} post={p} />
-      ))}
-    </div>
-  );
+  return <DraftsList posts={posts!} />;
 }
