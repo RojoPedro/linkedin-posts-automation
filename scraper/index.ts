@@ -229,20 +229,43 @@ async function scrapePost(context: BrowserContext, urn: string): Promise<Scraped
 }
 
 async function verifyLoggedIn(context: BrowserContext): Promise<void> {
-  const page: Page = await context.newPage();
-  try {
-    await page.goto("https://www.linkedin.com/feed/", {
-      waitUntil: "domcontentloaded",
-      timeout: 30_000,
-    });
-    const url = page.url();
-    if (url.includes("/login") || url.includes("/checkpoint") || url.includes("/uas/login")) {
-      throw new Error(
-        `Sessione non valida: il cookie li_at e' scaduto o non valido. URL atterrato: ${url}`,
-      );
-    }
-  } finally {
-    await page.close();
+  // 1) Una request "leggera" alla home: il server LinkedIn risponde con
+  //    Set-Cookie: JSESSIONID anche prima di servire pagina. Cosi' otteniamo
+  //    il CSRF token senza dover navigare con Playwright (evita redirect loop).
+  await context.request.get("https://www.linkedin.com/", {
+    timeout: 15_000,
+    failOnStatusCode: false,
+    maxRedirects: 5,
+  });
+
+  const cookies = await context.cookies("https://www.linkedin.com");
+  const jsession = cookies.find((c) => c.name === "JSESSIONID");
+  if (!jsession) {
+    throw new Error(
+      "JSESSIONID non settato dopo la request iniziale: probabilmente li_at e' scaduto. Rigenera LINKEDIN_LI_AT_COOKIE.",
+    );
+  }
+  const csrfToken = jsession.value.replace(/^"|"$/g, "");
+
+  // 2) Probe voyager /me: se 401/403 -> sessione invalida. Niente redirect.
+  const probe = await context.request.get("https://www.linkedin.com/voyager/api/me", {
+    headers: {
+      "csrf-token": csrfToken,
+      accept: "application/vnd.linkedin.normalized+json+2.1",
+    },
+    timeout: 15_000,
+    failOnStatusCode: false,
+  });
+
+  if (probe.status() === 401 || probe.status() === 403) {
+    throw new Error(
+      `Sessione non valida: voyager /me ha risposto HTTP ${probe.status()}. Rigenera LINKEDIN_LI_AT_COOKIE.`,
+    );
+  }
+  if (!probe.ok()) {
+    console.log(
+      `[scraper]   verify: voyager /me HTTP ${probe.status()} (non blocking, provo a procedere)`,
+    );
   }
 }
 
