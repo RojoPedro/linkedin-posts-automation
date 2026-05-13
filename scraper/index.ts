@@ -232,15 +232,21 @@ async function scrapePost(context: BrowserContext, urn: string): Promise<Scraped
 }
 
 async function verifyLoggedIn(context: BrowserContext): Promise<void> {
-  // 1) Bootstrap JSESSIONID hittando voyager senza CSRF.
-  //    Risposta sara' 403/401, ma il server LinkedIn setta comunque
-  //    Set-Cookie: JSESSIONID. maxRedirects:0 evita il loop che colpisce
-  //    le navigazioni HTML dai runner GH Actions.
-  await context.request.get("https://www.linkedin.com/voyager/api/me", {
-    timeout: 15_000,
-    failOnStatusCode: false,
-    maxRedirects: 0,
-  });
+  // 1) Bootstrap JSESSIONID: navigo via Playwright fermandomi al primo
+  //    response (waitUntil: "commit"). Cosi' catturiamo il Set-Cookie iniziale
+  //    senza farci trascinare nel redirect loop che colpisce gli IP datacenter
+  //    su /feed/, / e altre pagine HTML autenticate.
+  const bootPage = await context.newPage();
+  try {
+    await bootPage
+      .goto("https://www.linkedin.com/feed/", {
+        waitUntil: "commit",
+        timeout: 10_000,
+      })
+      .catch(() => undefined); // ok se la nav non si completa
+  } finally {
+    await bootPage.close();
+  }
 
   const cookies = await context.cookies("https://www.linkedin.com");
   const jsession = cookies.find((c) => c.name === "JSESSIONID");
