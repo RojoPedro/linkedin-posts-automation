@@ -48,6 +48,17 @@ Da aggiungere in futuro, in ordine di complessita':
 
 - Edit del prompt LLM dalla UI (senza redeploy)
 - Edit delle `sources` dalla UI (aggiungere/disattivare feed)
-- Filtri/ricerca su drafts e history
 - Dark mode toggle manuale (ora segue il system)
-- Supabase Auth per chiudere la dashboard prima del deploy pubblico
+
+## Auth tiers (futuro)
+
+Oggi: anonimo (overview/history) vs admin (tutto). Da aggiungere un livello
+intermedio: utente Google autenticato ma non in `ADMIN_EMAILS` ottiene
+funzionalita' EXTRA rispetto all'anonimo (es. preferiti, segnalibri,
+contenuti suggeriti) ma resta separato dall'admin.
+
+Lo scaffolding gia' c'e' in `lib/dashboard-auth.ts`:
+- `currentSession()` distingue email-session / password-session / open
+- Manca: accettare il callback Google anche per email NON in allowlist,
+  settare comunque `admin_session` cookie marcato come "guest-google",
+  e branch nell'UI per tier.
