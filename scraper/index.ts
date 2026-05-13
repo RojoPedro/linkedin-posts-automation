@@ -232,28 +232,12 @@ async function scrapePost(context: BrowserContext, urn: string): Promise<Scraped
 }
 
 async function verifyLoggedIn(context: BrowserContext): Promise<void> {
-  // 1) Bootstrap JSESSIONID: navigo via Playwright fermandomi al primo
-  //    response (waitUntil: "commit"). Cosi' catturiamo il Set-Cookie iniziale
-  //    senza farci trascinare nel redirect loop che colpisce gli IP datacenter
-  //    su /feed/, / e altre pagine HTML autenticate.
-  const bootPage = await context.newPage();
-  try {
-    await bootPage
-      .goto("https://www.linkedin.com/feed/", {
-        waitUntil: "commit",
-        timeout: 10_000,
-      })
-      .catch(() => undefined); // ok se la nav non si completa
-  } finally {
-    await bootPage.close();
-  }
-
+  // JSESSIONID e' settato manualmente da main() (auto-consistente con CSRF).
+  // Verifichiamo solo che il cookie sia stato registrato dal context.
   const cookies = await context.cookies("https://www.linkedin.com");
   const jsession = cookies.find((c) => c.name === "JSESSIONID");
   if (!jsession) {
-    throw new Error(
-      "JSESSIONID non settato. Probabilmente li_at e' scaduto. Rigenera LINKEDIN_LI_AT_COOKIE.",
-    );
+    throw new Error("JSESSIONID non presente nel context (errore di setup interno).");
   }
   const csrfToken = jsession.value.replace(/^"|"$/g, "");
 
@@ -298,6 +282,12 @@ async function main() {
     locale: "it-IT",
     timezoneId: "Europe/Rome",
   });
+  // li_at: cookie utente. JSESSIONID: auto-generato; LinkedIn voyager spesso
+  // valida solo la consistenza cookie<>header csrf-token, non lo stato server.
+  // Cosi' bypassiamo il problema del bootstrap che redirect-loop dai runner.
+  const fakeJsession = `ajax:${Math.floor(Math.random() * 1e19)
+    .toString()
+    .padStart(19, "0")}`;
   await context.addCookies([
     {
       name: "li_at",
@@ -305,6 +295,14 @@ async function main() {
       domain: ".linkedin.com",
       path: "/",
       httpOnly: true,
+      secure: true,
+      sameSite: "None",
+    },
+    {
+      name: "JSESSIONID",
+      value: `"${fakeJsession}"`,
+      domain: ".linkedin.com",
+      path: "/",
       secure: true,
       sameSite: "None",
     },
