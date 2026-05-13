@@ -130,6 +130,9 @@ async function fetchSocialCountsVoyager(
         "x-restli-protocol-version": "2.0.0",
         "x-li-lang": "it_IT",
       },
+      timeout: 15_000,
+      failOnStatusCode: false,
+      maxRedirects: 0,
     });
 
     if (!res.ok()) {
@@ -229,25 +232,26 @@ async function scrapePost(context: BrowserContext, urn: string): Promise<Scraped
 }
 
 async function verifyLoggedIn(context: BrowserContext): Promise<void> {
-  // 1) Una request "leggera" alla home: il server LinkedIn risponde con
-  //    Set-Cookie: JSESSIONID anche prima di servire pagina. Cosi' otteniamo
-  //    il CSRF token senza dover navigare con Playwright (evita redirect loop).
-  await context.request.get("https://www.linkedin.com/", {
+  // 1) Bootstrap JSESSIONID hittando voyager senza CSRF.
+  //    Risposta sara' 403/401, ma il server LinkedIn setta comunque
+  //    Set-Cookie: JSESSIONID. maxRedirects:0 evita il loop che colpisce
+  //    le navigazioni HTML dai runner GH Actions.
+  await context.request.get("https://www.linkedin.com/voyager/api/me", {
     timeout: 15_000,
     failOnStatusCode: false,
-    maxRedirects: 5,
+    maxRedirects: 0,
   });
 
   const cookies = await context.cookies("https://www.linkedin.com");
   const jsession = cookies.find((c) => c.name === "JSESSIONID");
   if (!jsession) {
     throw new Error(
-      "JSESSIONID non settato dopo la request iniziale: probabilmente li_at e' scaduto. Rigenera LINKEDIN_LI_AT_COOKIE.",
+      "JSESSIONID non settato. Probabilmente li_at e' scaduto. Rigenera LINKEDIN_LI_AT_COOKIE.",
     );
   }
   const csrfToken = jsession.value.replace(/^"|"$/g, "");
 
-  // 2) Probe voyager /me: se 401/403 -> sessione invalida. Niente redirect.
+  // 2) Retry con CSRF token. Se 401/403 -> sessione invalida.
   const probe = await context.request.get("https://www.linkedin.com/voyager/api/me", {
     headers: {
       "csrf-token": csrfToken,
@@ -255,16 +259,17 @@ async function verifyLoggedIn(context: BrowserContext): Promise<void> {
     },
     timeout: 15_000,
     failOnStatusCode: false,
+    maxRedirects: 0,
   });
 
   if (probe.status() === 401 || probe.status() === 403) {
     throw new Error(
-      `Sessione non valida: voyager /me ha risposto HTTP ${probe.status()}. Rigenera LINKEDIN_LI_AT_COOKIE.`,
+      `Sessione non valida: voyager /me HTTP ${probe.status()}. Rigenera LINKEDIN_LI_AT_COOKIE.`,
     );
   }
   if (!probe.ok()) {
     console.log(
-      `[scraper]   verify: voyager /me HTTP ${probe.status()} (non blocking, provo a procedere)`,
+      `[scraper]   verify: voyager /me HTTP ${probe.status()} (procedo comunque)`,
     );
   }
 }
