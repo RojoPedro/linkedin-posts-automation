@@ -305,10 +305,21 @@ async function main() {
     console.log(`[scraper] sessione OK`);
 
     console.log(`[scraper] scraping profilo...`);
-    const profile = await scrapeProfile(context);
-    console.log(
-      `[scraper]   followers=${profile.followers} connections=${profile.connections}`,
-    );
+    let profile: ScrapedProfile | null = null;
+    try {
+      profile = await scrapeProfile(context);
+      console.log(
+        `[scraper]   followers=${profile.followers} connections=${profile.connections}`,
+      );
+    } catch (e) {
+      // LinkedIn a volte va in redirect loop su /in/me/ dai runner GH Actions.
+      // Non blocchiamo lo scraping dei post: meglio mantenere i dati profilo
+      // precedenti che azzerarli. Passiamo profile=undefined al webhook.
+      console.error(
+        `[scraper]   profile scrape FAILED (non blocking, skipping profile update):`,
+        e instanceof Error ? e.message : e,
+      );
+    }
 
     const posts: ScrapedPost[] = [];
     for (const p of manifest) {
@@ -326,7 +337,12 @@ async function main() {
 
     const date = new Date().toISOString().slice(0, 10);
     console.log(`[scraper] POST a /api/webhooks/scraper per data=${date}`);
-    const result = await postResults({ date, profile, posts });
+    const payload: { date: string; profile?: ScrapedProfile; posts: ScrapedPost[] } = {
+      date,
+      posts,
+    };
+    if (profile) payload.profile = profile;
+    const result = await postResults(payload);
     console.log(`[scraper] webhook response:`, result);
   } finally {
     await browser.close();
