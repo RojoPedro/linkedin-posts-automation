@@ -1,4 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
+import { isAuthenticated } from "@/lib/dashboard-auth";
 import { GrowthChart } from "@/components/growth-chart";
 import { LinkedInBanner } from "@/components/linkedin-banner";
 
@@ -11,13 +12,14 @@ export default async function OverviewPage({
 }) {
   const supabase = createServiceClient();
   const flash = await searchParams;
+  const authed = await isAuthenticated();
 
   const [
     { data: analytics },
     { data: profile },
-    { count: draftCount },
     { count: publishedCount },
     { data: linkedinAuth },
+    draftsQuery,
   ] = await Promise.all([
     supabase
       .from("daily_analytics")
@@ -29,16 +31,21 @@ export default async function OverviewPage({
       .select("snapshot_date, followers, connections")
       .order("snapshot_date", { ascending: true })
       .limit(90),
-    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "draft"),
     supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "published"),
-    supabase
-      .from("linkedin_auth")
-      .select("name, email, person_urn, expires_at")
-      .eq("id", 1)
-      .maybeSingle(),
+    authed
+      ? supabase
+          .from("linkedin_auth")
+          .select("name, email, person_urn, expires_at")
+          .eq("id", 1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    authed
+      ? supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "draft")
+      : Promise.resolve({ count: 0 }),
   ]);
 
   const latestProfile = profile?.[profile.length - 1] ?? null;
+  const draftCount = "count" in draftsQuery ? draftsQuery.count : 0;
 
   return (
     <div className="flex flex-col gap-8">
@@ -49,13 +56,15 @@ export default async function OverviewPage({
         </p>
       </section>
 
-      <LinkedInBanner auth={linkedinAuth} flash={flash} />
+      {authed && <LinkedInBanner auth={linkedinAuth} flash={flash} />}
 
-      <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <section
+        className={`grid gap-4 ${authed ? "grid-cols-2 md:grid-cols-4" : "grid-cols-1 sm:grid-cols-3"}`}
+      >
         <Stat label="Follower" value={latestProfile?.followers ?? "—"} />
         <Stat label="Connessioni" value={latestProfile?.connections ?? "—"} />
-        <Stat label="Draft da revisionare" value={draftCount ?? 0} />
-        <Stat label="Post pubblicati (totale)" value={publishedCount ?? 0} />
+        <Stat label="Post pubblicati" value={publishedCount ?? 0} />
+        {authed && <Stat label="Draft da revisionare" value={draftCount ?? 0} />}
       </section>
 
       <section className="rounded-xl border border-border bg-card p-6">

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { serverEnv } from "@/lib/env";
+import { isAuthenticated } from "@/lib/dashboard-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,6 +9,10 @@ export const dynamic = "force-dynamic";
 const LINKEDIN_SCOPES = ["openid", "profile", "email", "w_member_social"].join(" ");
 
 export async function GET(req: Request) {
+  if (!(await isAuthenticated())) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
   const env = serverEnv();
   if (!env.LINKEDIN_CLIENT_ID) {
     return NextResponse.json(
