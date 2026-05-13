@@ -101,7 +101,56 @@ async function scrapeProfile(context: BrowserContext): Promise<ScrapedProfile> {
   }
 }
 
-async function scrapePost(
+/**
+ * Voyager API e' l'API interna che usa il frontend LinkedIn stesso.
+ * Ritorna JSON pulito con contatori esatti anche per low-engagement (es. 1 like).
+ * Richiede il cookie li_at + il CSRF token estratto dal cookie JSESSIONID.
+ */
+async function fetchSocialCountsVoyager(
+  context: BrowserContext,
+  urn: string,
+): Promise<{ likes: number; comments: number } | null> {
+  try {
+    const cookies = await context.cookies("https://www.linkedin.com");
+    const jsession = cookies.find((c) => c.name === "JSESSIONID");
+    if (!jsession) {
+      console.log(`[scraper]   voyager: no JSESSIONID cookie, skip`);
+      return null;
+    }
+    // JSESSIONID arriva come "ajax:1234..." (a volte tra virgolette).
+    const csrfToken = jsession.value.replace(/^"|"$/g, "");
+
+    const encodedUrn = encodeURIComponent(urn);
+    const url = `https://www.linkedin.com/voyager/api/feed/socialActivityCounts/${encodedUrn}`;
+
+    const res = await context.request.get(url, {
+      headers: {
+        "csrf-token": csrfToken,
+        accept: "application/vnd.linkedin.normalized+json+2.1",
+        "x-restli-protocol-version": "2.0.0",
+        "x-li-lang": "it_IT",
+      },
+    });
+
+    if (!res.ok()) {
+      console.log(`[scraper]   voyager: HTTP ${res.status()}`);
+      return null;
+    }
+    const data = (await res.json()) as { numLikes?: number; numComments?: number };
+    return {
+      likes: typeof data.numLikes === "number" ? data.numLikes : 0,
+      comments: typeof data.numComments === "number" ? data.numComments : 0,
+    };
+  } catch (e) {
+    console.log(
+      `[scraper]   voyager error:`,
+      e instanceof Error ? e.message : String(e),
+    );
+    return null;
+  }
+}
+
+async function scrapePostHtmlFallback(
   context: BrowserContext,
   urn: string,
 ): Promise<ScrapedPost> {
@@ -110,28 +159,30 @@ async function scrapePost(
     const url = `https://www.linkedin.com/feed/update/${encodeURIComponent(urn)}/`;
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
 
-    // Aspetta che la zona social-counts compaia (lazy-loaded)
-    await page.waitForSelector(".social-details-social-counts, .feed-shared-social-action-bar", {
-      timeout: 8_000,
-    }).catch(() => undefined);
+    await page
+      .waitForSelector(".social-details-social-counts, .feed-shared-social-action-bar", {
+        timeout: 8_000,
+      })
+      .catch(() => undefined);
     await page.waitForTimeout(2000);
-
-    // Scroll per innescare eventuale lazy load aggiuntivo
     await page.evaluate(() => window.scrollBy(0, 600));
     await page.waitForTimeout(1500);
 
-    // 1) Tentativo DOM-based: cerca elementi con aria-label che contiene il counter
     const domCounts = await page.evaluate(() => {
-      const out: { likes: number | null; comments: number | null } = { likes: null, comments: null };
+      const out: { likes: number | null; comments: number | null } = {
+        likes: null,
+        comments: null,
+      };
       const candidates = Array.from(document.querySelectorAll<HTMLElement>("[aria-label]"));
       for (const el of candidates) {
         const label = (el.getAttribute("aria-label") || "").toLowerCase();
-        const m = label.match(/([\d.,]+)\s*([kkmm])?\s*(reaction|reactions|reazione|reazioni|mi piace|like|likes|comment|comments|commento|commenti)/i);
+        const m = label.match(
+          /([\d.,]+)\s*([kkmm])?\s*(reaction|reactions|reazione|reazioni|mi piace|like|likes|comment|comments|commento|commenti)/i,
+        );
         if (!m) continue;
-        const raw = m[1];
-        const suffix = (m[2] || "").toLowerCase();
-        let n = parseFloat(raw.replace(/\./g, "").replace(",", "."));
+        let n = parseFloat(m[1].replace(/\./g, "").replace(",", "."));
         if (!Number.isFinite(n)) continue;
+        const suffix = (m[2] || "").toLowerCase();
         if (suffix === "k") n *= 1000;
         if (suffix === "m") n *= 1_000_000;
         const kind = m[3].toLowerCase();
@@ -144,7 +195,6 @@ async function scrapePost(
       return out;
     });
 
-    // 2) Tentativo testuale di fallback sul body
     const text = await page.innerText("body");
     const textLikes =
       text.match(/([\d.,]+\s*[kKmM]?)\s+(?:reaction|reactions|reazione|reazioni)/i)?.[1] ||
@@ -157,13 +207,25 @@ async function scrapePost(
     const comments = domCounts.comments ?? (textComments ? parseCount(textComments) ?? 0 : 0);
 
     console.log(
-      `[scraper]   detail: dom={l:${domCounts.likes},c:${domCounts.comments}} text={l:${textLikes},c:${textComments}}`,
+      `[scraper]   html fallback: dom={l:${domCounts.likes},c:${domCounts.comments}} text={l:${textLikes},c:${textComments}}`,
     );
 
     return { linkedin_post_id: urn, likes, comments };
   } finally {
     await page.close();
   }
+}
+
+async function scrapePost(context: BrowserContext, urn: string): Promise<ScrapedPost> {
+  // 1) Voyager API — sorgente di verita' primaria
+  const voyager = await fetchSocialCountsVoyager(context, urn);
+  if (voyager) {
+    console.log(`[scraper]   voyager: likes=${voyager.likes} comments=${voyager.comments}`);
+    return { linkedin_post_id: urn, likes: voyager.likes, comments: voyager.comments };
+  }
+  // 2) Fallback HTML scrape
+  console.log(`[scraper]   voyager unavailable, fallback HTML scrape`);
+  return scrapePostHtmlFallback(context, urn);
 }
 
 async function verifyLoggedIn(context: BrowserContext): Promise<void> {
