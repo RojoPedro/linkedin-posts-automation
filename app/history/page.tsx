@@ -6,7 +6,7 @@ export default async function HistoryPage() {
   const supabase = createServiceClient();
   const { data: posts } = await supabase
     .from("posts")
-    .select("id, published_at, source_title, current_likes, current_comments, linkedin_post_id, generated_post")
+    .select("id, published_at, source_title, topic, linkedin_post_id")
     .eq("status", "published")
     .order("published_at", { ascending: false })
     .limit(100);
@@ -29,8 +29,7 @@ export default async function HistoryPage() {
               <tr>
                 <th className="px-4 py-2">Data</th>
                 <th className="px-4 py-2">Titolo</th>
-                <th className="px-4 py-2 text-right">Like</th>
-                <th className="px-4 py-2 text-right">Commenti</th>
+                <th className="px-4 py-2">Argomento</th>
                 <th className="px-4 py-2"></th>
               </tr>
             </thead>
@@ -40,9 +39,12 @@ export default async function HistoryPage() {
                   <td className="px-4 py-2 text-muted">
                     {p.published_at ? new Date(p.published_at).toLocaleDateString("it-IT") : "—"}
                   </td>
-                  <td className="px-4 py-2">{p.source_title ?? "(no title)"}</td>
-                  <td className="px-4 py-2 text-right">{p.current_likes}</td>
-                  <td className="px-4 py-2 text-right">{p.current_comments}</td>
+                  <td className="px-4 py-2">{p.source_title ?? "(senza titolo)"}</td>
+                  <td className="px-4 py-2">
+                    <span className="rounded border border-border px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted">
+                      {p.topic}
+                    </span>
+                  </td>
                   <td className="px-4 py-2 text-right">
                     {p.linkedin_post_id && (
                       <a

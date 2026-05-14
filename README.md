@@ -1,7 +1,7 @@
 # Outlinked
 
 Pipeline serverless a **costo zero** per:
-**leggere newsletter via RSS → generare draft per LinkedIn con AI (Gemini) → revisionare/eliminare/pubblicare dalla dashboard → tracciare la crescita organica nel tempo via scraping di sessione (GitHub Actions + Playwright).**
+**leggere newsletter via RSS → generare draft per LinkedIn con AI (Gemini) → revisionare/salvare/eliminare/pubblicare dalla dashboard → visualizzare quali argomenti pubblichi nel tempo.**
 
 Brand: **Outlinked** · Prod: [outlinked.vercel.app](https://outlinked.vercel.app)
 
@@ -13,7 +13,6 @@ Brand: **Outlinked** · Prod: [outlinked.vercel.app](https://outlinked.vercel.ap
 | DB | Supabase Postgres + RLS | Free |
 | LLM | Gemini API (`gemini-2.5-flash`) | Free |
 | Ingestion | RSS via Vercel Cron giornaliero | Free |
-| Scraper analytics | Playwright via GitHub Actions | Free (2000 min/mese) |
 | Admin auth | Google OAuth (`openid email profile`) + email allowlist | — |
 | LinkedIn publish | UGC Posts API, scope `w_member_social`, OAuth con refresh | — |
 
@@ -21,14 +20,13 @@ Brand: **Outlinked** · Prod: [outlinked.vercel.app](https://outlinked.vercel.ap
 
 - **Ingestione RSS automatica** (cron 07:00 UTC ogni giorno) con dedup per GUID.
 - **Generazione draft LLM** con system prompt curato (italiano, zero markdown, preview link auto-renderizzata).
-- **Editor inline** sui draft con pubblicazione one-click → LinkedIn.
-- **Filtri drafts:** status, argomento (topic/categoria), eta' dell'articolo sorgente, full-text search.
-- **Delete con inline-confirm** (nessun popup nativo).
+- **Editor inline** sui draft con bottoni: **Salva**, **Rigenera**, **Pubblica**, **Elimina** (inline-confirm, niente popup).
+- **Filtri & sort drafts:** status, argomento (topic), eta' articolo, full-text search, ordinamento (recente/vecchio/data articolo/titolo).
 - **Auth tiered:**
   - Anonimo → Overview + History
   - Admin (email in `ADMIN_EMAILS`) → tutto
   - Fallback password legacy se Google OAuth non e' configurato
-- **Scraper analytics** giornaliero: follower/connessioni/like/commenti via Playwright autenticato col cookie `li_at`.
+- **Overview pubblica:** istogramma post pubblicati per argomento + counter (totale, ultimi 30gg, argomenti coperti, draft in coda per admin).
 - **Dashboard responsive** (mobile-first).
 
 ## Architettura
@@ -50,9 +48,9 @@ Brand: **Outlinked** · Prod: [outlinked.vercel.app](https://outlinked.vercel.ap
      ┌───────────────────┐  ┌────────────────────┐
      │  Dashboard        │  │  Click "Genera"    │
      │  /drafts (auth)   │  │  POST /generate    │
-     │  - filters        │  │  -> Gemini LLM     │
+     │  - filters + sort │  │  -> Gemini LLM     │
      │  - inline editor  │  │  -> draft          │
-     │  - delete         │  └────────────────────┘
+     │  - save / delete  │  └────────────────────┘
      │  - publish        │
      └─────────┬─────────┘
                │ Click "Pubblica"
@@ -62,22 +60,11 @@ Brand: **Outlinked** · Prod: [outlinked.vercel.app](https://outlinked.vercel.ap
      │  UGC Posts API    │
      └───────────────────┘
 
-                    ┌────────────────────────┐
-                    │ GitHub Actions  22:00  │
-                    │ Playwright + li_at     │
-                    └────────────┬───────────┘
-                                 │ POST /api/webhooks/scraper
-                                 ▼
-              ┌──────────────────────────────┐
-              │  profile_snapshots           │
-              │  post_snapshots              │
-              │  daily_analytics (deltas)    │
-              └──────────────────────────────┘
-                                 │
-                    ┌────────────┴───────────┐
-                    │  Dashboard / Overview  │
-                    │  growth chart (90gg)   │
-                    └────────────────────────┘
+     ┌────────────────────────┐
+     │  Overview pubblica     │
+     │  - 4 stat cards        │
+     │  - istogramma topic    │
+     └────────────────────────┘
 ```
 
 ## Setup da zero
@@ -118,30 +105,17 @@ npm run dev
 `openssl rand -hex 32` per generare `CRON_SECRET`.
 
 ### 6. Deploy
-1. Push del repo su GitHub (privato consigliato — lo scraper LinkedIn e' grey-area sui ToS).
+1. Push del repo su GitHub.
 2. `vercel link` + `vercel deploy --prod`.
 3. Setta env vars su Vercel (NON i token admin-level: `SUPABASE_ACCESS_TOKEN`, `VERCEL_TOKEN`, `SUPABASE_DB_PASSWORD`).
 4. Cron `/api/cron/fetch-rss` parte automaticamente alle 07:00 UTC.
 
-### 7. Scraper Playwright (GitHub Actions)
-1. Estrai cookie `li_at` da DevTools del tuo browser loggato su linkedin.com.
-2. Setta i secrets GitHub:
-   ```bash
-   gh secret set LINKEDIN_LI_AT_COOKIE
-   gh secret set CRON_SECRET
-   gh secret set WEBHOOK_BASE_URL  # es. https://<your-domain>
-   ```
-3. Workflow [`.github/workflows/scrape.yml`](.github/workflows/scrape.yml) gira ogni notte alle 22:00 UTC e si puo' lanciare manualmente con `gh workflow run scrape.yml`.
-
 ## Schema DB
 
-Tabelle (vedi [`supabase/schema.sql`](./supabase/schema.sql) per definizioni complete):
+3 tabelle (vedi [`supabase/schema.sql`](./supabase/schema.sql) per definizioni complete):
 
 - **`sources`** — feed RSS configurati (`name`, `rss_url`, `category`, `last_entry_guid` per dedup)
 - **`posts`** — pipeline `pending` → `draft` → `published` (`topic`, `source_pub_date`, `linkedin_post_id`, ecc.)
-- **`post_snapshots`** — like/commenti per post per giorno
-- **`profile_snapshots`** — follower/connessioni/profile views per giorno
-- **`daily_analytics`** — aggregato giornaliero per la growth chart (delta interazioni). Colonna `is_mock` per dati illustrativi seed (eliminabili con `WHERE is_mock = true`).
 - **`linkedin_auth`** — singola riga: access_token, refresh_token, person_urn, scadenza. Popolata dal callback OAuth.
 
 ## Sorgenti RSS
@@ -155,24 +129,20 @@ INSERT INTO public.sources (name, rss_url, category) VALUES
 ON CONFLICT (rss_url) DO NOTHING;
 ```
 
-Una `category` propaga automaticamente a `posts.topic` su ogni nuovo entry. Categorie attualmente in uso: `tech`, `ai`, `business`, `product` (ampliabili a piacere).
+Una `category` propaga automaticamente a `posts.topic` su ogni nuovo entry. Categorie attualmente in uso: `tech`, `ai`, `business`, `product` (ampliabili a piacere). I colori della palette dell'istogramma per categorie note sono definiti in [`components/topic-histogram.tsx`](./components/topic-histogram.tsx).
 
 ## Note importanti
 
-### LinkedIn ToS
-Lo scraping con cookie di sessione (`li_at`) e' **grey area**. Mitigazioni nello scraper:
-- 1 run/giorno, jitter casuale tra le richieste
-- No parallelismo
-- User-agent realistico, locale `it-IT`
-- Verifica preventiva di sessione (fail-fast se cookie scaduto)
+### Analytics di engagement (like, commenti, follower)
+**Volutamente non tracciamo**. LinkedIn non espone API ufficiali per leggere like/commenti dei post personali, e lo scraping HTML da IP datacenter (es. GitHub Actions) viene bloccato in modo intermittente. Abbiamo quindi rimosso ogni tabella e UI di engagement; il focus dell'overview e' su **cosa pubblichi** (argomenti), non su **quanto performi**.
 
-Rischio sospensione account: basso ma non zero. Per uso aziendale considera alternative come tracciare solo click via UTM (zero ToS issues, dati piu' onesti su intent).
-
-### Cron Vercel Hobby
-Max 2 cron, frequenza minima giornaliera, timeout 60s. Lo scraping notturno gira su GitHub Actions, non occupa slot Vercel.
+Se in futuro vuoi una metrica di engagement onesta, l'opzione consigliata e' UTM click-tracking via Plausible/Umami (vedi BACKLOG).
 
 ### Token LinkedIn
 Access token scade in 60 giorni. Refresh token scade in 1 anno. Il refresh viene fatto proattivamente a 7 giorni dalla scadenza (`lib/linkedin.ts`). Quando il refresh fallisce definitivamente, ri-autenticati da `/api/linkedin/oauth/start`.
+
+### Cron Vercel Hobby
+Max 2 cron, frequenza minima giornaliera, timeout 60s.
 
 ## Struttura repo
 
@@ -187,28 +157,25 @@ Access token scade in 60 giorni. Refresh token scade in 1 anno. Il refresh viene
 │   │   ├── cron/fetch-rss/                  # cron RSS ingestion
 │   │   ├── linkedin/oauth/{start,callback}/ # LinkedIn OAuth (publish auth)
 │   │   ├── posts/
-│   │   │   ├── [id]/                        # DELETE draft
+│   │   │   ├── [id]/                        # PATCH (save) + DELETE
 │   │   │   ├── [id]/generate/               # trigger LLM
 │   │   │   └── [id]/publish/                # publish to LinkedIn
-│   │   ├── scraper/manifest/                # lista URN da scrapare
-│   │   └── webhooks/
-│   │       ├── newsletter/                  # ingestion fallback (email/manual)
-│   │       └── scraper/                     # receiver per GH Actions
-│   ├── drafts/                              # UI revisione (filtri + delete + edit)
+│   │   └── webhooks/newsletter/             # ingestion fallback (email/manual)
+│   ├── drafts/                              # UI revisione (filtri + sort + edit + delete)
 │   ├── history/                             # archivio post pubblicati (pubblica)
 │   ├── sources/                             # feed RSS configurati (privata)
 │   ├── login/                               # Google OAuth + password fallback
 │   ├── layout.tsx                           # header con nav + auth link
-│   ├── page.tsx                             # Overview pubblica + growth chart
+│   ├── page.tsx                             # Overview pubblica + istogramma
 │   ├── icon.svg                             # favicon ("out")
 │   └── globals.css
 ├── components/
 │   ├── auth-link.tsx
 │   ├── draft-row.tsx
-│   ├── drafts-list.tsx                      # client component filtri
-│   ├── growth-chart.tsx                     # Recharts line chart
-│   ├── linkedin-banner.tsx
+│   ├── drafts-list.tsx                      # client component filtri + sort
+│   ├── linkedin-banner.tsx                  # stato connessione publish auth
 │   ├── login-form.tsx
+│   ├── topic-histogram.tsx                  # Recharts bar chart
 │   └── unauthorized-callout.tsx
 ├── lib/
 │   ├── auth.ts                              # CRON_SECRET check (cron/webhook)
@@ -220,16 +187,11 @@ Access token scade in 60 giorni. Refresh token scade in 1 anno. Il refresh viene
 │   ├── supabase/server.ts                   # service-role client
 │   ├── supabase/browser.ts                  # anon client
 │   └── types/database.ts                    # tipi DB (manualmente in sync)
-├── scraper/                                 # Playwright workflow (GH Actions)
-│   ├── index.ts
-│   ├── package.json
-│   └── tsconfig.json
 ├── supabase/schema.sql                      # schema + seed sources (esempi)
-├── .github/workflows/scrape.yml             # cron giornaliero scraper
 ├── vercel.json                              # cron config (fetch-rss)
 ├── .env.example
 ├── BACKLOG.md                               # feature differite
 └── package.json
 ```
 
-Vedi [`BACKLOG.md`](./BACKLOG.md) per feature pianificate (image/video/poll nei post, scheduling, auto-publish, edit prompt da UI, auth tier intermedio per utenti Google non-admin).
+Vedi [`BACKLOG.md`](./BACKLOG.md) per feature pianificate (image/video/poll nei post, scheduling, auto-publish, edit prompt da UI, auth tier intermedio, UTM click tracking).

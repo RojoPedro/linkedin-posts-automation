@@ -5,6 +5,7 @@ import { DraftRow, type DraftPost } from "@/components/draft-row";
 
 type StatusFilter = "all" | "pending" | "draft";
 type AgeFilter = "all" | "fresh" | "week" | "older";
+type SortBy = "latest" | "oldest" | "article_date" | "title";
 
 const AGE_LABELS: Record<AgeFilter, string> = {
   all: "Qualsiasi",
@@ -13,10 +14,18 @@ const AGE_LABELS: Record<AgeFilter, string> = {
   older: "Oltre una settimana",
 };
 
+const SORT_LABELS: Record<SortBy, string> = {
+  latest: "Piu' recenti",
+  oldest: "Piu' vecchi",
+  article_date: "Data articolo",
+  title: "Titolo A-Z",
+};
+
 export function DraftsList({ posts }: { posts: DraftPost[] }) {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [topic, setTopic] = useState<string>("all");
   const [age, setAge] = useState<AgeFilter>("all");
+  const [sortBy, setSortBy] = useState<SortBy>("latest");
   const [query, setQuery] = useState("");
 
   const topics = useMemo(() => {
@@ -27,7 +36,7 @@ export function DraftsList({ posts }: { posts: DraftPost[] }) {
   const filtered = useMemo(() => {
     const now = Date.now();
     const q = query.trim().toLowerCase();
-    return posts.filter((p) => {
+    const filteredPosts = posts.filter((p) => {
       if (status !== "all" && p.status !== status) return false;
       if (topic !== "all" && p.topic !== topic) return false;
       if (q) {
@@ -44,8 +53,25 @@ export function DraftsList({ posts }: { posts: DraftPost[] }) {
       }
       return true;
     });
-  }, [posts, status, topic, age, query]);
 
+    return filteredPosts.slice().sort((a, b) => {
+      switch (sortBy) {
+        case "latest":
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        case "oldest":
+          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+        case "article_date": {
+          const aTime = new Date(a.source_pub_date ?? a.created_at).getTime();
+          const bTime = new Date(b.source_pub_date ?? b.created_at).getTime();
+          return bTime - aTime;
+        }
+        case "title":
+          return (a.source_title ?? "").localeCompare(b.source_title ?? "", "it");
+      }
+    });
+  }, [posts, status, topic, age, query, sortBy]);
+
+  // sortBy non conta come "filtro attivo" — e' una preference di ordinamento
   const activeFilters =
     (status !== "all" ? 1 : 0) +
     (topic !== "all" ? 1 : 0) +
@@ -73,6 +99,14 @@ export function DraftsList({ posts }: { posts: DraftPost[] }) {
 
           <Select label="Eta&apos; articolo" value={age} onChange={(v) => setAge(v as AgeFilter)}>
             {Object.entries(AGE_LABELS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </Select>
+
+          <Select label="Ordina per" value={sortBy} onChange={(v) => setSortBy(v as SortBy)}>
+            {Object.entries(SORT_LABELS).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>
