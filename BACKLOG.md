@@ -20,6 +20,25 @@ Da aggiungere in futuro, in ordine di complessita':
   per definire opzioni; difficile da automatizzare semanticamente dal contenuto.
 - **Video**: upload chunked, processing async lato LinkedIn. Sconsigliato per ora.
 
+## Engagement tracking (deferred — sostituto possibile per follower/like analytics)
+
+Il primo tentativo (Playwright scraper su GH Actions + LinkedIn voyager API) e' stato
+rimosso perche' LinkedIn blocca gli IP datacenter in modo intermittente. Se in futuro
+vorrai tracciare engagement, l'opzione piu' realistica e' una di queste:
+
+- **UTM click tracking** (raccomandato): inietti `?utm_source=linkedin&utm_campaign=<post-id>`
+  in ogni URL del post. Tracci i click su Plausible/Umami self-hosted (free).
+  Misuri intent reale (chi clicca davvero) invece di vanity (like). Zero ToS issues.
+  Implementazione: ~50 righe (modifica del prompt + nuova pagina /analytics che pinga
+  Plausible API).
+- **Self-host scraper su IP residenziale** (Mac o RPi a casa, oppure VPS con IP
+  residenziale): lo stesso scraper Playwright che avevamo, ma da un IP non flaggato.
+  Costo $0 (Mac) o ~$3/mese.
+- **LinkedIn Pages API**: solo se sposti l'attivita' su una company page. Da' analytics
+  ufficiali (impressions, reactions, comments) via scope `r_organization_social`.
+  Richiede una company page come canale principale + approvazione "Community Management
+  API".
+
 ## Qualita' del prompt LLM
 
 - Few-shot examples: dare a Gemini 3-4 post "buoni" (post pubblicati con engagement
@@ -35,14 +54,6 @@ Da aggiungere in futuro, in ordine di complessita':
 - **Auto-publish**: cron che pesca `draft` con punteggio AI > soglia e pubblica
   senza intervento umano. Da abilitare dopo X settimane di review manuale per
   fidarsi della qualita'.
-
-## Analytics avanzati
-
-- **Impressions** per post (se accessibili via scraper)
-- **Click-through rate** sull'URL allegato (richiede UTM injection automatico)
-- **Best time to post**: heatmap day-of-week x hour basato su engagement storico
-- **Top-performing topics**: clustering dei post pubblicati per tema, ranking
-  per delta-engagement
 
 ## UX dashboard
 

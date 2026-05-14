@@ -1,5 +1,5 @@
 -- ============================================================================
--- linkedin-posts-automation — schema iniziale
+-- outlinked — schema
 -- Eseguire su Supabase SQL Editor (una volta sola).
 -- ============================================================================
 
@@ -35,7 +35,7 @@ create table if not exists public.posts (
   source_text       text not null,
   source_url        text,        -- link originale alla newsletter / articolo
   source_title      text,
-  source_pub_date   timestamptz, -- data di pubblicazione dell'articolo originale (dal feed)
+  source_pub_date   timestamptz, -- data di pubblicazione articolo originale (dal feed)
   topic             text not null default 'tech',
 
   generated_post    text,        -- output LLM
@@ -43,12 +43,7 @@ create table if not exists public.posts (
 
   -- post-publish
   linkedin_post_id  text unique, -- URN restituito da LinkedIn
-  published_at      timestamptz,
-
-  -- ultimo snapshot (denormalizzato per query veloci sulla dashboard)
-  current_likes     int not null default 0,
-  current_comments  int not null default 0,
-  last_scraped_at   timestamptz
+  published_at      timestamptz
 );
 
 create index if not exists posts_status_idx          on public.posts(status);
@@ -71,55 +66,7 @@ create trigger posts_set_updated_at
   for each row execute function public.set_updated_at();
 
 -- ----------------------------------------------------------------------------
--- post_snapshots: storico like/commenti per post (uno snapshot per post per giorno)
--- Permette di ricostruire il delta in modo robusto e di tracciare quale post
--- contribuisce alla crescita.
--- ----------------------------------------------------------------------------
-create table if not exists public.post_snapshots (
-  id           uuid primary key default gen_random_uuid(),
-  post_id      uuid not null references public.posts(id) on delete cascade,
-  snapshot_date date not null,
-  likes        int not null,
-  comments     int not null,
-  impressions  int,         -- se lo scraper riesce a leggerle
-  created_at   timestamptz not null default now(),
-  unique (post_id, snapshot_date)
-);
-
-create index if not exists post_snapshots_date_idx on public.post_snapshots(snapshot_date desc);
-
--- ----------------------------------------------------------------------------
--- profile_snapshots: storico follower/connessioni del profilo
--- ----------------------------------------------------------------------------
-create table if not exists public.profile_snapshots (
-  id                 uuid primary key default gen_random_uuid(),
-  snapshot_date      date not null unique,
-  followers          int,
-  connections        int,
-  profile_views_7d   int,
-  search_appearances int,
-  created_at         timestamptz not null default now()
-);
-
--- ----------------------------------------------------------------------------
--- daily_analytics: aggregato giornaliero per la dashboard
--- ----------------------------------------------------------------------------
-create table if not exists public.daily_analytics (
-  id                          uuid primary key default gen_random_uuid(),
-  date                        date not null unique,
-  daily_interactions_delta    int not null default 0,  -- somma delta like+commenti di tutti i post
-  daily_new_likes             int not null default 0,
-  daily_new_comments          int not null default 0,
-  posts_published_today       int not null default 0,
-  is_mock                     boolean not null default false,  -- dati seed illustrativi
-  created_at                  timestamptz not null default now()
-);
-
-create index if not exists daily_analytics_date_idx on public.daily_analytics(date desc);
-
--- ----------------------------------------------------------------------------
--- linkedin_auth: singola riga con i token OAuth. Aggiornata dal callback OAuth,
--- letta da /api/posts/[id]/publish e dal cron scraper (futuro).
+-- linkedin_auth: singola riga con i token OAuth (popolata dal callback OAuth).
 -- ----------------------------------------------------------------------------
 create table if not exists public.linkedin_auth (
   id            int primary key default 1,
@@ -140,23 +87,15 @@ create trigger linkedin_auth_set_updated_at
 
 -- ----------------------------------------------------------------------------
 -- RLS: tutto chiuso, accesso solo via service_role (server-side).
--- Quando aggiungeremo Supabase Auth per la dashboard, apriamo le policy
--- per l'utente autenticato (uid singolo).
 -- ----------------------------------------------------------------------------
-alter table public.sources           enable row level security;
-alter table public.posts             enable row level security;
-alter table public.post_snapshots    enable row level security;
-alter table public.profile_snapshots enable row level security;
-alter table public.daily_analytics   enable row level security;
-alter table public.linkedin_auth     enable row level security;
-
--- Nessuna policy = nessun accesso da anon / authenticated. service_role bypassa RLS.
+alter table public.sources       enable row level security;
+alter table public.posts         enable row level security;
+alter table public.linkedin_auth enable row level security;
 
 -- ----------------------------------------------------------------------------
--- Seed: newsletter di partenza
+-- Seed: esempi di fonti. Sostituisci con i feed che ti interessano.
+-- Categorie suggerite: tech, ai, business, product, finance, design, ...
 -- ----------------------------------------------------------------------------
--- Esempi di fonti — sostituisci con feed che ti interessano davvero.
--- Suggerimento categorie: tech, ai, business, product, finance, design, ...
 insert into public.sources (name, rss_url, category) values
   ('Example Tech Newsletter', 'https://example.com/tech/feed', 'tech'),
   ('Example AI Newsletter', 'https://example.com/ai/feed', 'ai')
