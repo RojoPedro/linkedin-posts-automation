@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isAuthenticated } from "@/lib/dashboard-auth";
-import { extractHeaderMetadata } from "@/lib/llm/header-metadata";
-import { pickMemeForPost } from "@/lib/llm/meme-picker";
+import { extractVisualPack } from "@/lib/llm/visual-pack";
 import { captionImgflipMeme, listImgflipTemplates } from "@/lib/image/imgflip";
 import type { Database } from "@/lib/types/database";
 
@@ -14,8 +13,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * Genera (o rigenera) sia il pannello header (titolo + sottotitolo) sia il
- * meme (template + captions) tramite AI. Salva tutto su Supabase.
+ * Genera header + meme con UNA SOLA call Gemini (visual pack combined).
+ * Poi Imgflip caption_image per renderizzare il meme.
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await isAuthenticated())) {
@@ -36,17 +35,10 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   }
 
   try {
-    // Parallelo: header metadata + lista templates (per il meme picker)
-    const [header, templates] = await Promise.all([
-      extractHeaderMetadata({
-        sourceTitle: post.source_title,
-        sourceText: post.source_text,
-      }),
-      listImgflipTemplates(),
-    ]);
+    const templates = await listImgflipTemplates();
 
-    // Gemini sceglie meme + captions (richiede la lista templates)
-    const memePick = await pickMemeForPost({
+    // UNA SOLA call Gemini per header + meme pick
+    const pack = await extractVisualPack({
       sourceTitle: post.source_title,
       sourceText: post.source_text,
       availableTemplates: templates,
@@ -54,18 +46,18 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
     // Render meme via Imgflip
     const { url: memeUrl } = await captionImgflipMeme({
-      templateId: memePick.template_id,
-      texts: memePick.box_texts,
+      templateId: pack.meme.template_id,
+      texts: pack.meme.box_texts,
     });
 
     const { error: updateError } = await supabase
       .from("posts")
       .update({
-        header_title: header.title,
-        header_subtitle: header.subtitle,
-        meme_template_id: memePick.template_id,
-        meme_template_name: memePick.template_name,
-        meme_box_texts: memePick.box_texts,
+        header_title: pack.header.title,
+        header_subtitle: pack.header.subtitle,
+        meme_template_id: pack.meme.template_id,
+        meme_template_name: pack.meme.template_name,
+        meme_box_texts: pack.meme.box_texts,
         meme_image_url: memeUrl,
       })
       .eq("id", id);
@@ -76,12 +68,12 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
     return NextResponse.json({
       ok: true,
-      header,
+      header: pack.header,
       meme: {
-        template_id: memePick.template_id,
-        template_name: memePick.template_name,
-        rationale: memePick.rationale,
-        box_texts: memePick.box_texts,
+        template_id: pack.meme.template_id,
+        template_name: pack.meme.template_name,
+        rationale: pack.meme.rationale,
+        box_texts: pack.meme.box_texts,
         url: memeUrl,
       },
     });
@@ -94,8 +86,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 }
 
 /**
- * Edit manuale dei testi (header e/o box meme), oppure cambio template.
- * Se cambia template_id o box_texts, ri-renderiziamo l'immagine meme via Imgflip.
+ * Edit manuale: header e/o caption meme, oppure cambio template.
+ * Re-rendera Imgflip se cambia template o caption.
+ * Restituisce il nuovo `meme_image_url` cosi' la UI puo' aggiornare l'anteprima.
  */
 const patchSchema = z.object({
   header_title: z.string().min(1).max(300).optional(),
@@ -131,7 +124,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (parsed.data.header_title !== undefined) updates.header_title = parsed.data.header_title;
   if (parsed.data.header_subtitle !== undefined) updates.header_subtitle = parsed.data.header_subtitle;
 
-  // Cambio template o testi: serve re-render Imgflip
   const memeChanged =
     parsed.data.meme_template_id !== undefined || parsed.data.meme_box_texts !== undefined;
   if (memeChanged) {
@@ -145,7 +137,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       );
     }
 
-    // Se cambia il template, controlla box_count
     if (parsed.data.meme_template_id) {
       const templates = await listImgflipTemplates();
       const t = templates.find((x) => x.id === parsed.data.meme_template_id);
@@ -186,7 +177,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   const { error } = await supabase.from("posts").update(updates).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true, updated: Object.keys(updates) });
+
+  return NextResponse.json({
+    ok: true,
+    updated: Object.keys(updates),
+    meme_image_url: updates.meme_image_url ?? null,
+    header_title: updates.header_title ?? null,
+    header_subtitle: updates.header_subtitle ?? null,
+  });
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
