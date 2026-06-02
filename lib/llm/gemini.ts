@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { serverEnv } from "@/lib/env";
+import { withGeminiRetry } from "@/lib/llm/retry";
 
 const SYSTEM_PROMPT = `Sei un assistente che trasforma articoli/newsletter tecniche in post LinkedIn in italiano.
 
@@ -80,11 +81,18 @@ export async function generateLinkedInPost(args: {
     .filter(Boolean)
     .join("\n");
 
-  const response = await client.models.generateContent({
-    model: env.GEMINI_MODEL,
-    config: { systemInstruction: SYSTEM_PROMPT },
-    contents: userPrompt,
-  });
+  const response = await withGeminiRetry(
+    () =>
+      client.models.generateContent({
+        model: env.GEMINI_MODEL,
+        config: { systemInstruction: SYSTEM_PROMPT },
+        contents: userPrompt,
+      }),
+    {
+      onRetry: (attempt, _err, delay) =>
+        console.warn(`[gemini] retry ${attempt} dopo ${delay}ms (text generation)`),
+    },
+  );
 
   const text = response.text;
   if (!text) {

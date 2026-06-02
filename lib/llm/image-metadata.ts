@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { serverEnv } from "@/lib/env";
+import { withGeminiRetry } from "@/lib/llm/retry";
 
 const SYSTEM_PROMPT = `Estrai dal contenuto di un articolo i metadati per generare un'immagine in stile editoriale "Datapizza" (titolone bold con keyword colorate + immagine concettuale sotto).
 
@@ -37,11 +38,18 @@ export async function extractImageMetadata(args: {
     .filter(Boolean)
     .join("\n");
 
-  const response = await client.models.generateContent({
-    model: env.GEMINI_MODEL,
-    config: { systemInstruction: SYSTEM_PROMPT, responseMimeType: "application/json" },
-    contents: userPrompt,
-  });
+  const response = await withGeminiRetry(
+    () =>
+      client.models.generateContent({
+        model: env.GEMINI_MODEL,
+        config: { systemInstruction: SYSTEM_PROMPT, responseMimeType: "application/json" },
+        contents: userPrompt,
+      }),
+    {
+      onRetry: (attempt, _err, delay) =>
+        console.warn(`[gemini] retry ${attempt} dopo ${delay}ms (image metadata)`),
+    },
+  );
 
   const text = response.text;
   if (!text) throw new Error("Gemini ha risposto senza testo (metadata immagine)");
