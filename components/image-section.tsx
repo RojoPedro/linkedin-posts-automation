@@ -91,11 +91,14 @@ export function ImageSection({ postId, initial }: { postId: string; initial: Ima
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error ?? "errore");
+      // PATCH ritorna il nuovo meme_image_url se rerenderizzato.
+      // Aggiorno data con tutto cosi' la preview si aggiorna automaticamente.
       setData({
         ...data,
         header_title: headerTitle,
         header_subtitle: headerSubtitle,
         meme_box_texts: memeTexts,
+        meme_image_url: j.meme_image_url ?? data.meme_image_url,
       });
       setMemeVersion((v) => v + 1);
       router.refresh();
