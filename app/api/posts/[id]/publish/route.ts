@@ -27,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, generated_post, status")
+    .select("id, generated_post, status, image_b64")
     .eq("id", id)
     .single();
 
@@ -43,8 +43,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "no text to publish" }, { status: 400 });
   }
 
+  const imageBytes = post.image_b64 ? Buffer.from(post.image_b64, "base64") : undefined;
+
   try {
-    const { urn } = await publishLinkedInPost(text);
+    const { urn } = await publishLinkedInPost(text, imageBytes ? { imageBytes } : undefined);
 
     const { error: updateError } = await supabase
       .from("posts")

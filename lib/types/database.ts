@@ -32,6 +32,7 @@ type PostsRow = {
   status: PostStatus;
   linkedin_post_id: string | null;
   published_at: string | null;
+  image_b64: string | null;
 };
 
 type LinkedinAuthRow = {

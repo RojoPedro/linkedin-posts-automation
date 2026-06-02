@@ -98,15 +98,95 @@ async function getValidAuth(supabase: SupabaseClient<Database>): Promise<ValidAu
   return { access_token: refreshed.access_token, person_urn: auth.person_urn };
 }
 
+interface RegisterUploadResponse {
+  value: {
+    uploadMechanism: {
+      "com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest": {
+        uploadUrl: string;
+      };
+    };
+    asset: string; // urn:li:digitalmediaAsset:...
+  };
+}
+
+/**
+ * 3-step image asset registration + upload per LinkedIn UGC.
+ * Ritorna l'asset URN da referenziare nella creazione del post.
+ */
+async function uploadImageAsset(
+  accessToken: string,
+  personUrn: string,
+  imageBytes: Buffer,
+): Promise<string> {
+  // Step 1: register upload
+  const regRes = await fetch("https://api.linkedin.com/v2/assets?action=registerUpload", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      registerUploadRequest: {
+        recipes: ["urn:li:digitalmediaRecipe:feedshare-image"],
+        owner: personUrn,
+        serviceRelationships: [
+          {
+            relationshipType: "OWNER",
+            identifier: "urn:li:userGeneratedContent",
+          },
+        ],
+      },
+    }),
+  });
+  if (!regRes.ok) {
+    const errText = await regRes.text();
+    throw new Error(`LinkedIn registerUpload ${regRes.status}: ${errText}`);
+  }
+  const regData = (await regRes.json()) as RegisterUploadResponse;
+  const uploadUrl =
+    regData.value.uploadMechanism["com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest"]
+      .uploadUrl;
+  const assetUrn = regData.value.asset;
+
+  // Step 2: PUT the image bytes
+  const putRes = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "image/png",
+    },
+    body: new Uint8Array(imageBytes),
+  });
+  if (!putRes.ok) {
+    const errText = await putRes.text();
+    throw new Error(`LinkedIn image upload ${putRes.status}: ${errText}`);
+  }
+
+  return assetUrn;
+}
+
 /**
  * Pubblica un post di testo sul profilo personale via LinkedIn UGC Posts API.
- * Se nel testo c'e' un URL, LinkedIn auto-genera un'anteprima cliccabile.
+ * Se `imageBytes` e' fornito, fa il 3-step asset upload + media reference.
+ * Altrimenti, se nel testo c'e' un URL, LinkedIn auto-genera anteprima.
  *
  * Docs: https://learn.microsoft.com/en-us/linkedin/marketing/integrations/community-management/shares/ugc-post-api
  */
-export async function publishLinkedInPost(text: string): Promise<{ urn: string }> {
+export async function publishLinkedInPost(
+  text: string,
+  options?: { imageBytes?: Buffer },
+): Promise<{ urn: string }> {
   const supabase = createServiceClient();
   const auth = await getValidAuth(supabase);
+
+  let media: Array<{ status: string; media: string }> | undefined;
+  let shareMediaCategory = "NONE";
+
+  if (options?.imageBytes) {
+    const assetUrn = await uploadImageAsset(auth.access_token, auth.person_urn, options.imageBytes);
+    media = [{ status: "READY", media: assetUrn }];
+    shareMediaCategory = "IMAGE";
+  }
 
   const body = {
     author: auth.person_urn,
@@ -114,7 +194,8 @@ export async function publishLinkedInPost(text: string): Promise<{ urn: string }
     specificContent: {
       "com.linkedin.ugc.ShareContent": {
         shareCommentary: { text },
-        shareMediaCategory: "NONE",
+        shareMediaCategory,
+        ...(media ? { media } : {}),
       },
     },
     visibility: { "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC" },
