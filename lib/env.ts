@@ -3,7 +3,10 @@ import { z } from "zod";
 const serverSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   GEMINI_API_KEY: z.string().min(1),
-  GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
+  // flash-lite ha free tier daily MOLTO piu' alto del flash full
+  // (che e' sceso a 20 req/giorno). Qualita' minimamente inferiore per
+  // i nostri task strutturati, ma reggе uso reale a costo zero.
+  GEMINI_MODEL: z.string().default("gemini-2.5-flash-lite"),
   CRON_SECRET: z.string().min(16),
   LINKEDIN_CLIENT_ID: z.string().optional(),
   LINKEDIN_CLIENT_SECRET: z.string().optional(),
