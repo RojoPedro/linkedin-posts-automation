@@ -39,13 +39,17 @@ function describeError(e: unknown): GeminiErrorInfo {
 }
 
 function isRetryable(info: GeminiErrorInfo): boolean {
-  if (info.code === 503 || info.code === 500 || info.code === 429) return true;
+  // 429 NON e' retryable: rifare richieste con backoff esponenziale COMPONE
+  // il problema (ogni retry brucia una quota slot, peggiorando il rate-limit
+  // e rendendo IMPOSSIBILE recuperare per minuti). Surface immediato.
+  if (info.code === 429 || info.status === "RESOURCE_EXHAUSTED") return false;
+
+  if (info.code === 503 || info.code === 500) return true;
   const lower = info.message.toLowerCase();
   return (
     info.status === "UNAVAILABLE" ||
-    info.status === "RESOURCE_EXHAUSTED" ||
     info.status === "INTERNAL" ||
-    /overloaded|high demand|rate.?limit|resource_exhausted/.test(lower)
+    /overloaded|high demand/.test(lower)
   );
 }
 
@@ -62,8 +66,11 @@ function decorateError(info: GeminiErrorInfo, attempts: number): Error {
     );
   }
   if (info.code === 429 || info.status === "RESOURCE_EXHAUSTED") {
+    // Free tier: 20 req/min, 250 req/giorno (gemini-2.5-flash).
+    // Riprova tra 60 secondi. Per uso intensivo: attiva billing su Cloud
+    // Console (costo ~$0.10-2/mese per i nostri volumi).
     return new Error(
-      `Quota Gemini esaurita (429 RESOURCE_EXHAUSTED) dopo ${attempts} tentativi. Aspetta o attiva billing su Google Cloud.`,
+      `Rate limit Gemini raggiunto. Sul free tier sono 20 richieste/minuto. Aspetta ~60s e riprova. Per limiti piu' alti attiva billing su Google Cloud Console.`,
     );
   }
   if (info.code === 400) {
