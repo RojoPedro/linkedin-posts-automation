@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import { serverEnv } from "@/lib/env";
 
 const SYSTEM_PROMPT = `Sei un assistente che trasforma articoli/newsletter tecniche in post LinkedIn in italiano.
@@ -70,11 +70,7 @@ export async function generateLinkedInPost(args: {
   sourceText: string;
 }): Promise<string> {
   const env = serverEnv();
-  const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
-  const model = genAI.getGenerativeModel({
-    model: env.GEMINI_MODEL,
-    systemInstruction: SYSTEM_PROMPT,
-  });
+  const client = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
 
   const userPrompt = [
     args.sourceTitle ? `Titolo: ${args.sourceTitle}` : null,
@@ -84,6 +80,15 @@ export async function generateLinkedInPost(args: {
     .filter(Boolean)
     .join("\n");
 
-  const result = await model.generateContent(userPrompt);
-  return result.response.text().trim();
+  const response = await client.models.generateContent({
+    model: env.GEMINI_MODEL,
+    config: { systemInstruction: SYSTEM_PROMPT },
+    contents: userPrompt,
+  });
+
+  const text = response.text;
+  if (!text) {
+    throw new Error("Gemini ha risposto senza testo (possibile filter safety o quota esaurita)");
+  }
+  return text.trim();
 }
