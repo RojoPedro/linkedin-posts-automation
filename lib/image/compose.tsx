@@ -19,8 +19,10 @@ const BOTTOM_PANEL_H = HEIGHT - TOP_PANEL_H;
 const COLORS = {
   bg: "#ffffff",
   text: "#0f172a",
-  subtitle: "#64748b",
-  accentRed: "#dc2626",
+  subtitle: "#475569",
+  // 1° highlight viola (al posto del rosso Datapizza, per non sembrare copiato)
+  accentPurple: "#7c3aed",
+  // 2° highlight: blu LinkedIn-ish, matchato col logo "out"
   accentBlue: "#1c79c4",
   border: "#e2e8f0",
 };
@@ -67,7 +69,7 @@ function parseTitle(raw: string): TextSegment[] {
     if (m.index > lastIndex) {
       segments.push({ text: raw.slice(lastIndex, m.index), color: COLORS.text });
     }
-    const color = highlightIdx % 2 === 0 ? COLORS.accentRed : COLORS.accentBlue;
+    const color = highlightIdx % 2 === 0 ? COLORS.accentPurple : COLORS.accentBlue;
     segments.push({ text: m[1], color });
     highlightIdx++;
     lastIndex = m.index + m[0].length;
@@ -87,7 +89,9 @@ export async function composePostImage(args: {
   const segments = parseTitle(args.title);
   const bgDataUri = `data:image/jpeg;base64,${args.bgImage.toString("base64")}`;
 
-  const titleFontSize = args.title.length > 60 ? 52 : 64;
+  // Font size scalato in base alla lunghezza del titolo (Datapizza style = grosso)
+  const titleLen = args.title.replace(/\[\[|\]\]/g, "").length;
+  const titleFontSize = titleLen > 80 ? 64 : titleLen > 55 ? 72 : 84;
 
   const response = new ImageResponse(
     (
@@ -100,43 +104,47 @@ export async function composePostImage(args: {
           backgroundColor: COLORS.bg,
         }}
       >
-        {/* Top panel: white background + bold title + subtitle */}
+        {/* Top panel: bianco con logo centrato + titolo + sottotitolo */}
         <div
           style={{
             width: "100%",
             height: TOP_PANEL_H,
             display: "flex",
             flexDirection: "column",
-            justifyContent: "center",
-            padding: "64px",
-            position: "relative",
+            padding: "40px 64px 32px 64px",
             borderBottom: `2px solid ${COLORS.border}`,
           }}
         >
-          {/* Logo top-left */}
+          {/* Logo top-center */}
           <div
             style={{
-              position: "absolute",
-              top: 48,
-              left: 64,
-              width: 56,
-              height: 56,
-              borderRadius: 12,
-              backgroundColor: COLORS.accentBlue,
+              width: "100%",
               display: "flex",
-              alignItems: "center",
               justifyContent: "center",
-              color: "white",
-              fontFamily: "Inter",
-              fontWeight: 900,
-              fontSize: 30,
-              letterSpacing: -1,
+              marginBottom: 28,
             }}
           >
-            out
+            <div
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 12,
+                backgroundColor: COLORS.accentBlue,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "white",
+                fontFamily: "Inter",
+                fontWeight: 900,
+                fontSize: 30,
+                letterSpacing: -1,
+              }}
+            >
+              out
+            </div>
           </div>
 
-          {/* Title with colored spans */}
+          {/* Title con colored spans */}
           <div
             style={{
               display: "flex",
@@ -144,9 +152,8 @@ export async function composePostImage(args: {
               fontFamily: "Inter",
               fontWeight: 900,
               fontSize: titleFontSize,
-              lineHeight: 1.1,
-              letterSpacing: -1.5,
-              marginTop: 64,
+              lineHeight: 1.05,
+              letterSpacing: -2,
             }}
           >
             {segments.map((seg, i) => (
@@ -159,10 +166,10 @@ export async function composePostImage(args: {
           {/* Subtitle */}
           <div
             style={{
-              marginTop: 24,
+              marginTop: 20,
               fontFamily: "Inter",
               fontWeight: 500,
-              fontSize: 28,
+              fontSize: 30,
               color: COLORS.subtitle,
               lineHeight: 1.3,
             }}
