@@ -45,10 +45,7 @@ export async function extractImageMetadata(args: {
         config: { systemInstruction: SYSTEM_PROMPT, responseMimeType: "application/json" },
         contents: userPrompt,
       }),
-    {
-      onRetry: (attempt, _err, delay) =>
-        console.warn(`[gemini] retry ${attempt} dopo ${delay}ms (image metadata)`),
-    },
+    { context: "gemini.image-metadata" },
   );
 
   const text = response.text;

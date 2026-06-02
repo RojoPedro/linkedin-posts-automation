@@ -88,10 +88,7 @@ export async function generateLinkedInPost(args: {
         config: { systemInstruction: SYSTEM_PROMPT },
         contents: userPrompt,
       }),
-    {
-      onRetry: (attempt, _err, delay) =>
-        console.warn(`[gemini] retry ${attempt} dopo ${delay}ms (text generation)`),
-    },
+    { context: "gemini.text-generation" },
   );
 
   const text = response.text;
