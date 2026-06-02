@@ -32,7 +32,14 @@ type PostsRow = {
   status: PostStatus;
   linkedin_post_id: string | null;
   published_at: string | null;
-  image_b64: string | null;
+  // Header panel (sinistra UI)
+  header_title: string | null;
+  header_subtitle: string | null;
+  // Meme (destra UI)
+  meme_template_id: string | null;
+  meme_template_name: string | null;
+  meme_box_texts: string[] | null;
+  meme_image_url: string | null;
 };
 
 type LinkedinAuthRow = {

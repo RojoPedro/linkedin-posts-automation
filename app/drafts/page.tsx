@@ -24,24 +24,14 @@ export default async function DraftsPage() {
 
 async function Loaded() {
   const supabase = createServiceClient();
-  // Non carichiamo image_b64 (potenzialmente centinaia di KB per post).
-  // Usiamo not.is("image_b64", null) via select annotation: caso semplice,
-  // facciamo due query e join in memoria.
-  const [{ data: posts, error }, { data: withImageIds }] = await Promise.all([
-    supabase
-      .from("posts")
-      .select(
-        "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post",
-      )
-      .in("status", ["pending", "draft"])
-      .order("created_at", { ascending: false })
-      .limit(200),
-    supabase
-      .from("posts")
-      .select("id")
-      .in("status", ["pending", "draft"])
-      .not("image_b64", "is", null),
-  ]);
+  const { data: posts, error } = await supabase
+    .from("posts")
+    .select(
+      "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url",
+    )
+    .in("status", ["pending", "draft"])
+    .order("created_at", { ascending: false })
+    .limit(200);
 
   if (error) {
     return (
@@ -59,11 +49,25 @@ async function Loaded() {
     );
   }
 
-  const imageIdSet = new Set((withImageIds ?? []).map((r) => r.id));
-  const postsWithImageFlag = (posts ?? []).map((p) => ({
-    ...p,
-    has_image: imageIdSet.has(p.id),
+  const reshaped = (posts ?? []).map((p) => ({
+    id: p.id,
+    created_at: p.created_at,
+    status: p.status,
+    topic: p.topic,
+    source_title: p.source_title,
+    source_url: p.source_url,
+    source_text: p.source_text,
+    source_pub_date: p.source_pub_date,
+    generated_post: p.generated_post,
+    image: {
+      header_title: p.header_title,
+      header_subtitle: p.header_subtitle,
+      meme_template_id: p.meme_template_id,
+      meme_template_name: p.meme_template_name,
+      meme_box_texts: p.meme_box_texts as string[] | null,
+      meme_image_url: p.meme_image_url,
+    },
   }));
 
-  return <DraftsList posts={postsWithImageFlag} />;
+  return <DraftsList posts={reshaped} />;
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { ImageSection, type ImageData } from "@/components/image-section";
 
 export interface DraftPost {
   id: string;
@@ -13,10 +14,10 @@ export interface DraftPost {
   source_text: string;
   source_pub_date: string | null;
   generated_post: string | null;
-  has_image: boolean;
+  image: ImageData;
 }
 
-type BusyAction = "generate" | "publish" | "delete" | "save" | "image" | null;
+type BusyAction = "generate" | "publish" | "delete" | "save" | null;
 type ConfirmAction = "publish" | "delete" | null;
 
 export function DraftRow({ post }: { post: DraftPost }) {
@@ -27,8 +28,6 @@ export function DraftRow({ post }: { post: DraftPost }) {
   const [busy, setBusy] = useState<BusyAction>(null);
   const [confirming, setConfirming] = useState<ConfirmAction>(null);
   const [justSaved, setJustSaved] = useState(false);
-  const [imageVersion, setImageVersion] = useState(0);
-  const [hasImage, setHasImage] = useState(post.has_image);
   const [error, setError] = useState<string | null>(null);
 
   const isDirty = text !== savedText;
@@ -104,39 +103,6 @@ export function DraftRow({ post }: { post: DraftPost }) {
     }
   }
 
-  async function handleGenerateImage() {
-    setBusy("image");
-    setError(null);
-    try {
-      const res = await fetch(`/api/posts/${post.id}/image`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "errore");
-      setHasImage(true);
-      setImageVersion((v) => v + 1);
-      router.refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function handleDeleteImage() {
-    setBusy("image");
-    setError(null);
-    try {
-      const res = await fetch(`/api/posts/${post.id}/image`, { method: "DELETE" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "errore");
-      setHasImage(false);
-      router.refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function handleDelete() {
     if (confirming !== "delete") {
       setConfirming("delete");
@@ -198,27 +164,11 @@ export function DraftRow({ post }: { post: DraftPost }) {
       </header>
 
       {expanded && (
-        <div className="mt-4 flex flex-col gap-3">
-          {hasImage && (
-            <div className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3">
-              <div className="flex items-center justify-between text-xs text-muted">
-                <span>Immagine allegata (verra' pubblicata con il post)</span>
-                <button
-                  onClick={handleDeleteImage}
-                  disabled={busy !== null}
-                  className="text-muted hover:text-red-500 disabled:opacity-50"
-                >
-                  Rimuovi
-                </button>
-              </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/posts/${post.id}/image/preview?v=${imageVersion}`}
-                alt="Anteprima immagine generata"
-                className="mx-auto max-h-80 w-auto rounded border border-border"
-              />
-            </div>
-          )}
+        <div className="mt-4 flex flex-col gap-4">
+          {/* Sezione VISUAL: header sx + meme dx, stacked al publish */}
+          <ImageSection postId={post.id} initial={post.image} />
+
+          {/* Sezione TESTO */}
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -248,17 +198,6 @@ export function DraftRow({ post }: { post: DraftPost }) {
                 className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted/10 disabled:opacity-50"
               >
                 {busy === "generate" ? "Generando…" : post.status === "pending" ? "Genera draft" : "Rigenera"}
-              </button>
-              <button
-                onClick={handleGenerateImage}
-                disabled={busy !== null}
-                className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted/10 disabled:opacity-50"
-              >
-                {busy === "image"
-                  ? "Generando img…"
-                  : hasImage
-                    ? "Rigenera img"
-                    : "Genera img"}
               </button>
               <button
                 onClick={handleSave}

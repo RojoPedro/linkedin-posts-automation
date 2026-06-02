@@ -3,6 +3,9 @@ import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { publishLinkedInPost } from "@/lib/linkedin";
 import { isAuthenticated } from "@/lib/dashboard-auth";
+import { composeFinalImage } from "@/lib/image/compose";
+import { fetchImgflipBytes } from "@/lib/image/imgflip";
+import sizeOf from "image-size";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, generated_post, status, image_b64")
+    .select("id, generated_post, status, header_title, header_subtitle, meme_image_url")
     .eq("id", id)
     .single();
 
@@ -43,7 +46,29 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "no text to publish" }, { status: 400 });
   }
 
-  const imageBytes = post.image_b64 ? Buffer.from(post.image_b64, "base64") : undefined;
+  // Se header + meme entrambi presenti, compose immagine finale e attach.
+  // Se manca uno dei due, pubblica solo testo (graceful degradation).
+  let imageBytes: Buffer | undefined;
+  if (post.header_title && post.header_subtitle && post.meme_image_url) {
+    try {
+      const memeBytes = await fetchImgflipBytes(post.meme_image_url);
+      const dim = sizeOf(memeBytes);
+      imageBytes = await composeFinalImage({
+        title: post.header_title,
+        subtitle: post.header_subtitle,
+        memeBytes,
+        memeWidth: dim.width ?? 1080,
+        memeHeight: dim.height ?? 540,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          error: `Compose immagine fallita: ${e instanceof Error ? e.message : e}. Niente pubblicato.`,
+        },
+        { status: 500 },
+      );
+    }
+  }
 
   try {
     const { urn } = await publishLinkedInPost(text, imageBytes ? { imageBytes } : undefined);

@@ -9,6 +9,8 @@ const serverSchema = z.object({
   LINKEDIN_CLIENT_SECRET: z.string().optional(),
   LINKEDIN_ACCESS_TOKEN: z.string().optional(),
   LINKEDIN_PERSON_URN: z.string().optional(),
+  IMGFLIP_USERNAME: z.string().optional(),
+  IMGFLIP_PASSWORD: z.string().optional(),
 });
 
 const publicSchema = z.object({
@@ -37,6 +39,8 @@ export function serverEnv() {
       LINKEDIN_CLIENT_SECRET: process.env.LINKEDIN_CLIENT_SECRET,
       LINKEDIN_ACCESS_TOKEN: process.env.LINKEDIN_ACCESS_TOKEN,
       LINKEDIN_PERSON_URN: process.env.LINKEDIN_PERSON_URN,
+      IMGFLIP_USERNAME: process.env.IMGFLIP_USERNAME,
+      IMGFLIP_PASSWORD: process.env.IMGFLIP_PASSWORD,
     });
   }
   return _serverEnv;

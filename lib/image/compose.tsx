@@ -2,32 +2,24 @@ import { ImageResponse } from "next/og";
 import React from "react";
 
 /**
- * Compone immagine 1080x1350 stile "Datapizza" con @vercel/og (Satori).
- *
- * Perche' Satori invece di Sharp+SVG:
- * - librsvg (Sharp SVG renderer) sul runtime Vercel non trova font di sistema
- *   ed emette tofu (quadrati □). Satori usa font passati esplicitamente.
- * - Layout flexbox supportato nativamente, multi-line wrap automatico.
- * - Output PNG direttamente, niente compositing a posteriori.
+ * Compone due tipi di immagini stile Outlinked/Datapizza:
+ *  1) composeHeaderPanel: solo il pannello bianco con logo + titolo + sottotitolo
+ *  2) composeFinalImage: pannello di sopra + meme di sotto, single PNG verticale
  */
 
 const WIDTH = 1080;
-const HEIGHT = 1350;
-const TOP_PANEL_H = 540;
-const BOTTOM_PANEL_H = HEIGHT - TOP_PANEL_H;
+const HEADER_PANEL_H = 540;
 
 const COLORS = {
   bg: "#ffffff",
   text: "#0f172a",
   subtitle: "#475569",
-  // 1° highlight viola (al posto del rosso Datapizza, per non sembrare copiato)
   accentPurple: "#7c3aed",
-  // 2° highlight: blu LinkedIn-ish, matchato col logo "out"
   accentBlue: "#1c79c4",
   border: "#e2e8f0",
 };
 
-// Inter Black: bundled font scaricato lazy dalla CDN rsms.me, cached in module scope.
+// Inter Black 900 + Medium 500 da jsDelivr — cache module-scope.
 let cachedFontBold: ArrayBuffer | null = null;
 let cachedFontMedium: ArrayBuffer | null = null;
 
@@ -35,7 +27,6 @@ async function loadFonts(): Promise<{ bold: ArrayBuffer; medium: ArrayBuffer }> 
   if (cachedFontBold && cachedFontMedium) {
     return { bold: cachedFontBold, medium: cachedFontMedium };
   }
-  // Inter via jsDelivr (npm:@fontsource/inter). WOFF supportato da Satori.
   const fetchFont = async (url: string): Promise<ArrayBuffer> => {
     const res = await fetch(url, { cache: "force-cache" });
     if (!res.ok) throw new Error(`Font fetch failed: ${res.status} ${url}`);
@@ -80,18 +71,142 @@ function parseTitle(raw: string): TextSegment[] {
   return segments;
 }
 
-export async function composePostImage(args: {
+interface HeaderJsxArgs {
   title: string;
   subtitle: string;
-  bgImage: Buffer;
+  titleFontSize: number;
+  height: number;
+  showBorder: boolean;
+}
+
+function HeaderPanelJsx(args: HeaderJsxArgs): React.ReactElement {
+  const segments = parseTitle(args.title);
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: args.height,
+        display: "flex",
+        flexDirection: "column",
+        padding: "40px 64px 32px 64px",
+        backgroundColor: COLORS.bg,
+        borderBottom: args.showBorder ? `2px solid ${COLORS.border}` : "none",
+      }}
+    >
+      {/* Logo top-center */}
+      <div
+        style={{
+          width: "100%",
+          display: "flex",
+          justifyContent: "center",
+          marginBottom: 28,
+        }}
+      >
+        <div
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: 12,
+            backgroundColor: COLORS.accentBlue,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "white",
+            fontFamily: "Inter",
+            fontWeight: 900,
+            fontSize: 30,
+            letterSpacing: -1,
+          }}
+        >
+          out
+        </div>
+      </div>
+
+      {/* Title con colored spans */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          fontFamily: "Inter",
+          fontWeight: 900,
+          fontSize: args.titleFontSize,
+          lineHeight: 1.05,
+          letterSpacing: -2,
+        }}
+      >
+        {segments.map((seg, i) => (
+          <span key={i} style={{ color: seg.color, whiteSpace: "pre-wrap" }}>
+            {seg.text}
+          </span>
+        ))}
+      </div>
+
+      {/* Subtitle */}
+      <div
+        style={{
+          marginTop: 20,
+          fontFamily: "Inter",
+          fontWeight: 500,
+          fontSize: 30,
+          color: COLORS.subtitle,
+          lineHeight: 1.3,
+        }}
+      >
+        {args.subtitle}
+      </div>
+    </div>
+  );
+}
+
+function titleFontSizeFor(title: string): number {
+  const len = title.replace(/\[\[|\]\]/g, "").length;
+  return len > 80 ? 64 : len > 55 ? 72 : 84;
+}
+
+/**
+ * Pannello header standalone (1080 x 540). Per la preview nella UI.
+ */
+export async function composeHeaderPanel(args: {
+  title: string;
+  subtitle: string;
 }): Promise<Buffer> {
   const fonts = await loadFonts();
-  const segments = parseTitle(args.title);
-  const bgDataUri = `data:image/jpeg;base64,${args.bgImage.toString("base64")}`;
+  const response = new ImageResponse(
+    HeaderPanelJsx({
+      title: args.title,
+      subtitle: args.subtitle,
+      titleFontSize: titleFontSizeFor(args.title),
+      height: HEADER_PANEL_H,
+      showBorder: false,
+    }),
+    {
+      width: WIDTH,
+      height: HEADER_PANEL_H,
+      fonts: [
+        { name: "Inter", data: fonts.bold, style: "normal", weight: 900 },
+        { name: "Inter", data: fonts.medium, style: "normal", weight: 500 },
+      ],
+    },
+  );
+  return Buffer.from(await response.arrayBuffer());
+}
 
-  // Font size scalato in base alla lunghezza del titolo (Datapizza style = grosso)
-  const titleLen = args.title.replace(/\[\[|\]\]/g, "").length;
-  const titleFontSize = titleLen > 80 ? 64 : titleLen > 55 ? 72 : 84;
+/**
+ * Immagine finale: pannello header sopra + meme sotto (single PNG).
+ * Il meme viene re-sized a larghezza 1080 mantenendo l'aspect ratio.
+ */
+export async function composeFinalImage(args: {
+  title: string;
+  subtitle: string;
+  memeBytes: Buffer;
+  memeWidth: number;
+  memeHeight: number;
+}): Promise<Buffer> {
+  const fonts = await loadFonts();
+  const aspectRatio = args.memeHeight / args.memeWidth;
+  const memeRenderedH = Math.round(WIDTH * aspectRatio);
+  const totalH = HEADER_PANEL_H + memeRenderedH;
+  const memeDataUri = `data:image/png;base64,${args.memeBytes.toString("base64")}`;
 
   const response = new ImageResponse(
     (
@@ -104,94 +219,26 @@ export async function composePostImage(args: {
           backgroundColor: COLORS.bg,
         }}
       >
-        {/* Top panel: bianco con logo centrato + titolo + sottotitolo */}
-        <div
-          style={{
-            width: "100%",
-            height: TOP_PANEL_H,
-            display: "flex",
-            flexDirection: "column",
-            padding: "40px 64px 32px 64px",
-            borderBottom: `2px solid ${COLORS.border}`,
-          }}
-        >
-          {/* Logo top-center */}
-          <div
-            style={{
-              width: "100%",
-              display: "flex",
-              justifyContent: "center",
-              marginBottom: 28,
-            }}
-          >
-            <div
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 12,
-                backgroundColor: COLORS.accentBlue,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "white",
-                fontFamily: "Inter",
-                fontWeight: 900,
-                fontSize: 30,
-                letterSpacing: -1,
-              }}
-            >
-              out
-            </div>
-          </div>
-
-          {/* Title con colored spans */}
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              fontFamily: "Inter",
-              fontWeight: 900,
-              fontSize: titleFontSize,
-              lineHeight: 1.05,
-              letterSpacing: -2,
-            }}
-          >
-            {segments.map((seg, i) => (
-              <span key={i} style={{ color: seg.color, whiteSpace: "pre-wrap" }}>
-                {seg.text}
-              </span>
-            ))}
-          </div>
-
-          {/* Subtitle */}
-          <div
-            style={{
-              marginTop: 20,
-              fontFamily: "Inter",
-              fontWeight: 500,
-              fontSize: 30,
-              color: COLORS.subtitle,
-              lineHeight: 1.3,
-            }}
-          >
-            {args.subtitle}
-          </div>
-        </div>
-
-        {/* Bottom panel: AI-generated illustration */}
+        {HeaderPanelJsx({
+          title: args.title,
+          subtitle: args.subtitle,
+          titleFontSize: titleFontSizeFor(args.title),
+          height: HEADER_PANEL_H,
+          showBorder: true,
+        })}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={bgDataUri}
+          src={memeDataUri}
           alt=""
           width={WIDTH}
-          height={BOTTOM_PANEL_H}
+          height={memeRenderedH}
           style={{ objectFit: "cover" }}
         />
       </div>
     ),
     {
       width: WIDTH,
-      height: HEIGHT,
+      height: totalH,
       fonts: [
         { name: "Inter", data: fonts.bold, style: "normal", weight: 900 },
         { name: "Inter", data: fonts.medium, style: "normal", weight: 500 },
@@ -199,6 +246,5 @@ export async function composePostImage(args: {
     },
   );
 
-  const arrayBuffer = await response.arrayBuffer();
-  return Buffer.from(arrayBuffer);
+  return Buffer.from(await response.arrayBuffer());
 }
