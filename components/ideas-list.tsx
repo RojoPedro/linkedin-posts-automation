@@ -51,10 +51,14 @@ export function IdeasList({ posts }: { posts: IdeaPost[] }) {
           Nessuna idea corrisponde ai filtri.
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          {filtered.map((p) => (
-            <IdeaRow key={p.id} post={p} />
-          ))}
+        // Scroll SOLO sulle card: header + filtri restano fissi, la lista
+        // scorre dentro un contenitore bounded (senso di stabilita').
+        <div className="-mr-2 max-h-[calc(100vh-340px)] min-h-[300px] overflow-y-auto pr-2">
+          <div className="flex flex-col gap-3">
+            {filtered.map((p) => (
+              <IdeaRow key={p.id} post={p} />
+            ))}
+          </div>
         </div>
       )}
     </div>

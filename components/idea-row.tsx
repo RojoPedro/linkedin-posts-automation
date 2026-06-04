@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { TopicBadge } from "@/components/topic-badge";
 
 export interface IdeaPost {
   id: string;
@@ -54,10 +55,10 @@ export function IdeaRow({ post }: { post: IdeaPost }) {
   }
 
   const pubDate = post.source_pub_date ? new Date(post.source_pub_date) : new Date(post.created_at);
-  const preview = post.source_text.slice(0, 160).trim();
+  const preview = cleanPreview(post.source_text).slice(0, 160).trim();
 
   return (
-    <article className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-start sm:justify-between">
+    <article className="flex flex-col gap-2 rounded-xl border border-border/60 bg-card/70 p-4 backdrop-blur-md transition-colors hover:border-border sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <TopicBadge topic={post.topic} />
@@ -105,20 +106,22 @@ export function IdeaRow({ post }: { post: IdeaPost }) {
   );
 }
 
-function TopicBadge({ topic }: { topic: string }) {
-  return (
-    <span className="rounded border border-border px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted">
-      {topic}
-    </span>
-  );
-}
-
 function safeHost(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
     return url;
   }
+}
+
+// Rimuove il rumore tipico dei feed (es. HN: "Article URL: ... Comments URL: ...").
+function cleanPreview(text: string): string {
+  return text
+    .replace(/Article URL:\s*\S+/gi, "")
+    .replace(/Comments URL:\s*\S+/gi, "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function formatAge(date: Date): string {

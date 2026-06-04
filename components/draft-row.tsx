@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ImageSection, type ImageData } from "@/components/image-section";
+import { TopicBadge } from "@/components/topic-badge";
 
 export interface DraftPost {
   id: string;
@@ -265,14 +266,6 @@ function StatusBadge({ status }: { status: DraftPost["status"] }) {
   return (
     <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${map[status]}`}>
       {status}
-    </span>
-  );
-}
-
-function TopicBadge({ topic }: { topic: string }) {
-  return (
-    <span className="rounded border border-border px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted">
-      {topic}
     </span>
   );
 }
