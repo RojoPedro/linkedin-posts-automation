@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { generateLinkedInPost } from "@/lib/llm/gemini";
 import { isAuthenticated } from "@/lib/dashboard-auth";
+import { fetchArticleText } from "@/lib/article";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,16 +33,33 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   }
 
   try {
+    // Scarica il contenuto REALE dell'articolo (il source_text del feed e'
+    // spesso solo metadata, es. link HN). Fallback al source_text se fallisce.
+    let articleText = post.source_text;
+    let enriched = false;
+    if (post.source_url) {
+      const fetched = await fetchArticleText(post.source_url);
+      if (fetched) {
+        articleText = fetched;
+        enriched = true;
+      }
+    }
+
     const generated = await generateLinkedInPost({
-      sourceText: post.source_text,
+      sourceText: articleText,
       sourceTitle: post.source_title,
       sourceUrl: post.source_url,
     });
 
-    const { error: updateError } = await supabase
-      .from("posts")
-      .update({ generated_post: generated, status: "draft" })
-      .eq("id", id);
+    // Persisti il testo arricchito cosi' anche la generazione immagine/meme
+    // (che legge source_text) usa il contenuto reale, non i metadata del feed.
+    const update: { generated_post: string; status: "draft"; source_text?: string } = {
+      generated_post: generated,
+      status: "draft",
+    };
+    if (enriched) update.source_text = articleText;
+
+    const { error: updateError } = await supabase.from("posts").update(update).eq("id", id);
 
     if (updateError) {
       return NextResponse.json({ error: updateError.message }, { status: 500 });
