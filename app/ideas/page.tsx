@@ -10,7 +10,7 @@ export default async function IdeasPage() {
   const authed = await isAuthenticated();
 
   return (
-    <div className="relative flex flex-col gap-6 overflow-hidden rounded-2xl">
+    <div className="relative flex flex-col gap-6">
       <Aurora />
       <header className="relative z-10">
         <h1 className="text-2xl font-semibold">Idee</h1>
