@@ -71,6 +71,27 @@ function parseTitle(raw: string): TextSegment[] {
   return segments;
 }
 
+interface Word {
+  text: string;
+  color: string;
+}
+
+/**
+ * Spezza i segmenti colorati in PAROLE singole, preservando il colore.
+ * In Satori ogni <span> e' un flex-item: se un run colorato e' un unico span,
+ * il flexWrap spezza la riga ai bordi del run (= il bug "[[..]] manda a capo").
+ * Splittando per parola, flexWrap wrappa naturalmente parola-per-parola.
+ */
+function titleToWords(segments: TextSegment[]): Word[] {
+  const words: Word[] = [];
+  for (const seg of segments) {
+    for (const w of seg.text.split(/\s+/)) {
+      if (w.length > 0) words.push({ text: w, color: seg.color });
+    }
+  }
+  return words;
+}
+
 interface HeaderJsxArgs {
   title: string;
   subtitle: string;
@@ -80,7 +101,7 @@ interface HeaderJsxArgs {
 }
 
 function HeaderPanelJsx(args: HeaderJsxArgs): React.ReactElement {
-  const segments = parseTitle(args.title);
+  const words = titleToWords(parseTitle(args.title));
   return (
     <div
       style={{
@@ -122,7 +143,8 @@ function HeaderPanelJsx(args: HeaderJsxArgs): React.ReactElement {
         </div>
       </div>
 
-      {/* Title con colored spans */}
+      {/* Title: parole singole come flex-item -> wrap naturale parola-per-parola.
+          La spaziatura tra parole e' un marginRight in em (scala col font). */}
       <div
         style={{
           display: "flex",
@@ -134,9 +156,9 @@ function HeaderPanelJsx(args: HeaderJsxArgs): React.ReactElement {
           letterSpacing: -2,
         }}
       >
-        {segments.map((seg, i) => (
-          <span key={i} style={{ color: seg.color, whiteSpace: "pre-wrap" }}>
-            {seg.text}
+        {words.map((w, i) => (
+          <span key={i} style={{ color: w.color, marginRight: "0.26em" }}>
+            {w.text}
           </span>
         ))}
       </div>
@@ -161,6 +183,21 @@ function HeaderPanelJsx(args: HeaderJsxArgs): React.ReactElement {
 function titleFontSizeFor(title: string): number {
   const len = title.replace(/\[\[|\]\]/g, "").length;
   return len > 80 ? 64 : len > 55 ? 72 : 84;
+}
+
+function mimeFromType(type?: string): string {
+  switch ((type ?? "").toLowerCase()) {
+    case "png":
+      return "image/png";
+    case "gif":
+      return "image/gif";
+    case "webp":
+      return "image/webp";
+    case "jpg":
+    case "jpeg":
+    default:
+      return "image/jpeg";
+  }
 }
 
 /**
@@ -201,12 +238,16 @@ export async function composeFinalImage(args: {
   memeBytes: Buffer;
   memeWidth: number;
   memeHeight: number;
+  memeType?: string; // "jpg" | "png" | "gif" | ... da image-size
 }): Promise<Buffer> {
   const fonts = await loadFonts();
   const aspectRatio = args.memeHeight / args.memeWidth;
   const memeRenderedH = Math.round(WIDTH * aspectRatio);
   const totalH = HEADER_PANEL_H + memeRenderedH;
-  const memeDataUri = `data:image/png;base64,${args.memeBytes.toString("base64")}`;
+  // CRITICO: Imgflip serve JPEG. Etichettare il data URI come image/png
+  // faceva fallire la decodifica in Satori (meme bianco). Usiamo il MIME giusto.
+  const mime = mimeFromType(args.memeType);
+  const memeDataUri = `data:${mime};base64,${args.memeBytes.toString("base64")}`;
 
   const response = new ImageResponse(
     (
