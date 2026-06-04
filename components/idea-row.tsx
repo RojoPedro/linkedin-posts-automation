@@ -1,0 +1,132 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+export interface IdeaPost {
+  id: string;
+  created_at: string;
+  topic: string;
+  source_title: string | null;
+  source_url: string | null;
+  source_text: string;
+  source_pub_date: string | null;
+}
+
+export function IdeaRow({ post }: { post: IdeaPost }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<null | "create" | "discard">(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleCreate() {
+    setBusy("create");
+    setError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}/generate`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "errore");
+      // Diventa draft -> esce dalle Idee. router.refresh la rimuove.
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setBusy(null);
+    }
+  }
+
+  async function handleDiscard() {
+    if (!confirmDiscard) {
+      setConfirmDiscard(true);
+      setTimeout(() => setConfirmDiscard(false), 4000);
+      return;
+    }
+    setBusy("discard");
+    setError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}/archive`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "errore");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setBusy(null);
+    }
+  }
+
+  const pubDate = post.source_pub_date ? new Date(post.source_pub_date) : new Date(post.created_at);
+  const preview = post.source_text.slice(0, 160).trim();
+
+  return (
+    <article className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <TopicBadge topic={post.topic} />
+          <span title={pubDate.toLocaleString("it-IT")}>{formatAge(pubDate)}</span>
+          {post.source_url && (
+            <>
+              <span>·</span>
+              <a
+                href={post.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent hover:underline"
+              >
+                {safeHost(post.source_url)}
+              </a>
+            </>
+          )}
+        </div>
+        <h3 className="mt-1 font-medium leading-snug">{post.source_title ?? "(senza titolo)"}</h3>
+        <p className="mt-1 line-clamp-2 text-sm text-muted">{preview}…</p>
+        {error && <p className="mt-1 text-xs text-red-500">⚠ {error}</p>}
+      </div>
+
+      <div className="flex shrink-0 gap-2 sm:flex-col">
+        <button
+          onClick={handleCreate}
+          disabled={busy !== null}
+          className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+        >
+          {busy === "create" ? "Creando…" : "Crea draft →"}
+        </button>
+        <button
+          onClick={handleDiscard}
+          disabled={busy !== null}
+          className={`rounded-lg border px-3 py-1.5 text-sm transition-colors disabled:opacity-50 ${
+            confirmDiscard
+              ? "border-red-500 bg-red-500/10 text-red-600"
+              : "border-border text-muted hover:border-red-400 hover:text-red-500"
+          }`}
+        >
+          {busy === "discard" ? "Scartando…" : confirmDiscard ? "Conferma" : "Scarta"}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function TopicBadge({ topic }: { topic: string }) {
+  return (
+    <span className="rounded border border-border px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted">
+      {topic}
+    </span>
+  );
+}
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+function formatAge(date: Date): string {
+  const days = Math.floor((Date.now() - date.getTime()) / 86_400_000);
+  if (days <= 0) return "oggi";
+  if (days === 1) return "ieri";
+  if (days < 7) return `${days} giorni fa`;
+  if (days < 30) return `${Math.floor(days / 7)} settimane fa`;
+  if (days < 365) return `${Math.floor(days / 30)} mesi fa`;
+  return `${Math.floor(days / 365)} anni fa`;
+}

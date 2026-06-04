@@ -25,8 +25,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted sm:gap-x-5 sm:text-sm">
               <Link href="/" className="hover:text-foreground">Overview</Link>
+              <Link href="/ideas" className="hover:text-foreground">Idee</Link>
+              <Link href="/drafts" className="hover:text-foreground">Draft</Link>
               <Link href="/history" className="hover:text-foreground">History</Link>
-              <Link href="/drafts" className="hover:text-foreground">Drafts</Link>
               <Link href="/sources" className="hover:text-foreground">Sources</Link>
               <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
               <AuthLink authed={authed} />
