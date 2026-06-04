@@ -36,43 +36,58 @@ html, body {
   pointer-events: none;
   z-index: 0;
   border-radius: 1rem;
+  /* Fade-in graduale al caricamento: il glow appare in ~1.8s, niente contrasto secco */
+  animation: aurora-fade-in 1.8s ease-out both;
 }
 .aurora-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(75px);
-  opacity: 0.32;
+  filter: blur(90px);
+  opacity: 0.5;
   will-change: transform;
 }
 @media (prefers-color-scheme: dark) {
   .aurora-blob {
-    opacity: 0.24;
-    filter: blur(85px);
+    opacity: 0.42;
+    filter: blur(100px);
   }
 }
 .aurora-1 {
-  width: 440px;
-  height: 440px;
-  top: -140px;
-  left: 4%;
-  background: radial-gradient(circle at center, #7c3aed, transparent 68%);
+  width: 540px;
+  height: 540px;
+  top: -160px;
+  left: 2%;
+  background: radial-gradient(circle at center, #7c3aed, transparent 70%);
   animation: aurora-a 24s ease-in-out infinite;
 }
 .aurora-2 {
-  width: 380px;
-  height: 380px;
-  top: 18%;
-  right: -60px;
-  background: radial-gradient(circle at center, #1c79c4, transparent 68%);
+  width: 480px;
+  height: 480px;
+  top: 14%;
+  right: -80px;
+  background: radial-gradient(circle at center, #1c79c4, transparent 70%);
   animation: aurora-b 28s ease-in-out infinite;
 }
 .aurora-3 {
-  width: 400px;
-  height: 400px;
-  bottom: -120px;
-  left: 32%;
-  background: radial-gradient(circle at center, #14b8a6, transparent 68%);
+  width: 500px;
+  height: 500px;
+  bottom: -160px;
+  left: 30%;
+  background: radial-gradient(circle at center, #14b8a6, transparent 70%);
   animation: aurora-c 32s ease-in-out infinite;
+}
+.aurora-4 {
+  width: 420px;
+  height: 420px;
+  top: 40%;
+  left: 45%;
+  background: radial-gradient(circle at center, #ec4899, transparent 70%);
+  opacity: 0.32;
+  animation: aurora-a 36s ease-in-out infinite reverse;
+}
+@keyframes aurora-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes aurora-a {
   0%, 100% { transform: translate(0, 0) scale(1); }

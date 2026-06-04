@@ -71,7 +71,37 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, results });
+  // Cap inbox idee a MAX_PENDING: elimina le pending piu' vecchie in eccesso.
+  const trimmed = await trimPending(supabase);
+
+  return NextResponse.json({ ok: true, results, trimmed });
+}
+
+const MAX_PENDING = 200;
+
+async function trimPending(
+  supabase: ReturnType<typeof createServiceClient>,
+): Promise<number> {
+  const { count } = await supabase
+    .from("posts")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+
+  if (!count || count <= MAX_PENDING) return 0;
+
+  const toDelete = count - MAX_PENDING;
+  const { data: oldest } = await supabase
+    .from("posts")
+    .select("id")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(toDelete);
+
+  const ids = (oldest ?? []).map((r) => r.id);
+  if (ids.length === 0) return 0;
+
+  await supabase.from("posts").delete().in("id", ids);
+  return ids.length;
 }
 
 function takeUntilGuid<T extends { guid: string }>(entries: T[], stopGuid: string | null): T[] {
