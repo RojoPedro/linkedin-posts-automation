@@ -20,7 +20,13 @@ export function DraftsList({ posts }: { posts: DraftPost[] }) {
       if (!applyAgeFilter(age, p.source_pub_date, p.created_at)) return false;
       return true;
     });
-    return sortPosts(result, sortBy);
+    const sorted = sortPosts(result, sortBy);
+    // I preferiti (cuore) vanno sempre in cima, mantenendo l'ordine scelto
+    // all'interno di ciascun gruppo.
+    return [
+      ...sorted.filter((p) => p.is_favorite),
+      ...sorted.filter((p) => !p.is_favorite),
+    ];
   }, [posts, topic, age, sortBy, query]);
 
   const activeFilters = (topic !== "all" ? 1 : 0) + (age !== "all" ? 1 : 0) + (query ? 1 : 0);

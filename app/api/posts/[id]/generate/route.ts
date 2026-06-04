@@ -53,9 +53,15 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
     // Persisti il testo arricchito cosi' anche la generazione immagine/meme
     // (che legge source_text) usa il contenuto reale, non i metadata del feed.
-    const update: { generated_post: string; status: "draft"; source_text?: string } = {
+    const update: {
+      generated_post: string;
+      status: "draft";
+      is_read: boolean;
+      source_text?: string;
+    } = {
       generated_post: generated,
       status: "draft",
+      is_read: false, // nuovo draft = non letto -> badge in nav
     };
     if (enriched) update.source_text = articleText;
 

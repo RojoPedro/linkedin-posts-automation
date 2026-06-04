@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { AuthLink } from "@/components/auth-link";
+import { createServiceClient } from "@/lib/supabase/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,8 +10,27 @@ export const metadata: Metadata = {
   description: "Newsletter -> AI draft -> LinkedIn pipeline",
 };
 
+async function unreadCounts(authed: boolean): Promise<{ ideas: number; drafts: number }> {
+  if (!authed) return { ideas: 0, drafts: 0 };
+  const supabase = createServiceClient();
+  const [{ count: ideas }, { count: drafts }] = await Promise.all([
+    supabase
+      .from("posts")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending")
+      .eq("is_read", false),
+    supabase
+      .from("posts")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "draft")
+      .eq("is_read", false),
+  ]);
+  return { ideas: ideas ?? 0, drafts: drafts ?? 0 };
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const authed = await isAuthenticated();
+  const unread = await unreadCounts(authed);
 
   return (
     <html lang="it">
@@ -25,8 +45,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted sm:gap-x-5 sm:text-sm">
               <Link href="/" className="hover:text-foreground">Overview</Link>
-              <Link href="/ideas" className="hover:text-foreground">Idee</Link>
-              <Link href="/drafts" className="hover:text-foreground">Draft</Link>
+              <NavItem href="/ideas" label="Idee" badge={unread.ideas} />
+              <NavItem href="/drafts" label="Draft" badge={unread.drafts} />
               <Link href="/history" className="hover:text-foreground">History</Link>
               <Link href="/sources" className="hover:text-foreground">Sources</Link>
               <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
@@ -40,5 +60,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </div>
       </body>
     </html>
+  );
+}
+
+function NavItem({ href, label, badge }: { href: string; label: string; badge: number }) {
+  return (
+    <Link href={href} className="relative flex items-center gap-1.5 hover:text-foreground">
+      {label}
+      {badge > 0 && (
+        <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-[18px] text-white">
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
+    </Link>
   );
 }

@@ -30,6 +30,8 @@ type PostsRow = {
   topic: string;
   generated_post: string | null;
   status: PostStatus;
+  is_favorite: boolean;
+  is_read: boolean;
   linkedin_post_id: string | null;
   published_at: string | null;
   // Header panel (sinistra UI)
@@ -73,7 +75,10 @@ export type Database = {
       };
       posts: {
         Row: PostsRow;
-        Insert: WithDefaults<PostsRow, "id" | "created_at" | "updated_at" | "status" | "topic">;
+        Insert: WithDefaults<
+          PostsRow,
+          "id" | "created_at" | "updated_at" | "status" | "topic" | "is_favorite" | "is_read"
+        >;
         Update: Partial<PostsRow>;
         Relationships: [];
       };
