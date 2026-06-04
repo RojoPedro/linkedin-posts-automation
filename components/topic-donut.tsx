@@ -15,6 +15,8 @@ const TOPIC_COLORS: Record<string, string> = {
   product: "#10b981",
   finance: "#22c55e",
   design: "#ec4899",
+  arte: "#f59e0b",
+  scienza: "#14b8a6",
 };
 const FALLBACK_COLORS = ["#94a3b8", "#f59e0b", "#ef4444", "#06b6d4", "#8b5cf6"];
 
