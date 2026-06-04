@@ -1,20 +1,13 @@
 "use client";
 
 export type AgeFilter = "all" | "fresh" | "week" | "older";
-export type SortBy = "latest" | "oldest" | "article_date" | "title";
+export type SortBy = "latest" | "oldest";
 
 const AGE_LABELS: Record<AgeFilter, string> = {
   all: "Qualsiasi",
   fresh: "Ultime 48h",
   week: "Ultima settimana",
   older: "Oltre una settimana",
-};
-
-const SORT_LABELS: Record<SortBy, string> = {
-  latest: "Piu' recenti",
-  oldest: "Piu' vecchi",
-  article_date: "Data articolo",
-  title: "Titolo A-Z",
 };
 
 interface AgeableSortable {
@@ -38,22 +31,12 @@ export function applyAgeFilter(
   return true;
 }
 
-/** Ordina (non muta l'input). */
+/** Ordina per data articolo (source_pub_date, fallback created_at). */
 export function sortPosts<T extends AgeableSortable>(posts: T[], sortBy: SortBy): T[] {
   return posts.slice().sort((a, b) => {
-    switch (sortBy) {
-      case "latest":
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      case "oldest":
-        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-      case "article_date": {
-        const at = new Date(a.source_pub_date ?? a.created_at).getTime();
-        const bt = new Date(b.source_pub_date ?? b.created_at).getTime();
-        return bt - at;
-      }
-      case "title":
-        return (a.source_title ?? "").localeCompare(b.source_title ?? "", "it");
-    }
+    const at = new Date(a.source_pub_date ?? a.created_at).getTime();
+    const bt = new Date(b.source_pub_date ?? b.created_at).getTime();
+    return sortBy === "latest" ? bt - at : at - bt;
   });
 }
 
@@ -88,10 +71,10 @@ export function PostFilterBar({
     <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
       <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
         <Select label="Argomento" value={topic} onChange={setTopic}>
-          <option value="all">Tutti</option>
+          <option value="all">TUTTI</option>
           {topics.map((t) => (
             <option key={t} value={t}>
-              {t}
+              {t.toUpperCase()}
             </option>
           ))}
         </Select>
@@ -104,13 +87,16 @@ export function PostFilterBar({
           ))}
         </Select>
 
-        <Select label="Ordina per" value={sortBy} onChange={(v) => setSortBy(v as SortBy)}>
-          {Object.entries(SORT_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </Select>
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="text-muted">Ordina</span>
+          <button
+            type="button"
+            onClick={() => setSortBy(sortBy === "latest" ? "oldest" : "latest")}
+            className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-sm hover:bg-muted/10"
+          >
+            {sortBy === "latest" ? "↓ Più recenti" : "↑ Più vecchie"}
+          </button>
+        </label>
 
         <label className="col-span-2 flex flex-col gap-1 text-xs sm:min-w-[220px] sm:flex-1">
           <span className="text-muted">Cerca nel titolo / testo</span>
