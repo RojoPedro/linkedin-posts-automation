@@ -2,6 +2,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { IdeasList } from "@/components/ideas-list";
 import { UnauthorizedCallout } from "@/components/unauthorized-callout";
+import { Aurora } from "@/components/aurora";
 
 export const dynamic = "force-dynamic";
 
@@ -9,15 +10,18 @@ export default async function IdeasPage() {
   const authed = await isAuthenticated();
 
   return (
-    <div className="flex flex-col gap-6">
-      <header>
+    <div className="relative flex flex-col gap-6 overflow-hidden rounded-2xl">
+      <Aurora />
+      <header className="relative z-10">
         <h1 className="text-2xl font-semibold">Idee</h1>
         <p className="mt-1 text-sm text-muted">
           Spunti ingestiti dalle newsletter. Scegli quali trasformare in draft, scarta il resto.
         </p>
       </header>
 
-      {authed ? <Loaded /> : <UnauthorizedCallout next="/ideas" />}
+      <div className="relative z-10">
+        {authed ? <Loaded /> : <UnauthorizedCallout next="/ideas" />}
+      </div>
     </div>
   );
 }

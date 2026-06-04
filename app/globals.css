@@ -27,3 +27,65 @@ html, body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+/* ---------- Aurora background (Ideas page) ---------- */
+.aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 1rem;
+}
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(75px);
+  opacity: 0.32;
+  will-change: transform;
+}
+@media (prefers-color-scheme: dark) {
+  .aurora-blob {
+    opacity: 0.24;
+    filter: blur(85px);
+  }
+}
+.aurora-1 {
+  width: 440px;
+  height: 440px;
+  top: -140px;
+  left: 4%;
+  background: radial-gradient(circle at center, #7c3aed, transparent 68%);
+  animation: aurora-a 24s ease-in-out infinite;
+}
+.aurora-2 {
+  width: 380px;
+  height: 380px;
+  top: 18%;
+  right: -60px;
+  background: radial-gradient(circle at center, #1c79c4, transparent 68%);
+  animation: aurora-b 28s ease-in-out infinite;
+}
+.aurora-3 {
+  width: 400px;
+  height: 400px;
+  bottom: -120px;
+  left: 32%;
+  background: radial-gradient(circle at center, #14b8a6, transparent 68%);
+  animation: aurora-c 32s ease-in-out infinite;
+}
+@keyframes aurora-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(60px, 48px) scale(1.18); }
+}
+@keyframes aurora-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-54px, 36px) scale(0.88); }
+}
+@keyframes aurora-c {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(34px, -46px) scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurora-blob { animation: none; }
+}

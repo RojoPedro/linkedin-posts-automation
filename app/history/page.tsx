@@ -1,4 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
+import { TopicBadge } from "@/components/topic-badge";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +42,7 @@ export default async function HistoryPage() {
                   </td>
                   <td className="px-4 py-2">{p.source_title ?? "(senza titolo)"}</td>
                   <td className="px-4 py-2">
-                    <span className="rounded border border-border px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted">
-                      {p.topic}
-                    </span>
+                    <TopicBadge topic={p.topic} />
                   </td>
                   <td className="px-4 py-2 text-right">
                     {p.linkedin_post_id && (
