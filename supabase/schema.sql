@@ -94,7 +94,7 @@ alter table public.linkedin_auth enable row level security;
 
 -- ----------------------------------------------------------------------------
 -- Seed: esempi di fonti. Sostituisci con i feed che ti interessano.
--- Categorie suggerite: tech, ai, business, product, finance, design, ...
+-- Categorie suggerite: tech, ai, business, product, design, arte, scienza, ...
 -- ----------------------------------------------------------------------------
 insert into public.sources (name, rss_url, category) values
   ('Example Tech Newsletter', 'https://example.com/tech/feed', 'tech'),
