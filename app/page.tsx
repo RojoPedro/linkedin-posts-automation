@@ -17,22 +17,12 @@ export default async function OverviewPage({
   const flash = await searchParams;
   const authed = await isAuthenticated();
 
-  const since30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const since30Ms = Date.now() - 30 * 86_400_000;
 
-  const [
-    { data: published },
-    { count: publishedCount },
-    { count: publishedLast30Count },
-    { data: linkedinAuth },
-    draftsQuery,
-  ] = await Promise.all([
+  // Una sola query per i published (topic + published_at): da qui deriviamo
+  // total, ultimi 30gg, distribuzione topic e per-mese. Evita 2 count query.
+  const [{ data: published }, { data: linkedinAuth }, draftsQuery] = await Promise.all([
     supabase.from("posts").select("topic, published_at").eq("status", "published"),
-    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "published"),
-    supabase
-      .from("posts")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "published")
-      .gte("published_at", since30),
     authed
       ? supabase
           .from("linkedin_auth")
@@ -45,9 +35,15 @@ export default async function OverviewPage({
       : Promise.resolve({ count: 0 }),
   ]);
 
+  const publishedRows = published ?? [];
+  const publishedCount = publishedRows.length;
+  const publishedLast30Count = publishedRows.filter(
+    (p) => p.published_at && new Date(p.published_at).getTime() >= since30Ms,
+  ).length;
+
   const months = lastNMonths(MONTHS_RANGE);
-  const monthlyCounts = aggregateByMonth(published ?? [], months);
-  const topicCounts = aggregateByTopic(published ?? []);
+  const monthlyCounts = aggregateByMonth(publishedRows, months);
+  const topicCounts = aggregateByTopic(publishedRows);
   const draftCount = "count" in draftsQuery ? draftsQuery.count ?? 0 : 0;
   const topicsCovered = topicCounts.length;
 
