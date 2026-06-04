@@ -39,8 +39,8 @@ html, body {
   animation: aurora-fade-in 1.8s ease-out both;
   /* Mask radiale: dissolve l'aura in trasparenza verso i bordi, cosi' i blob
      sfocati non vengono tagliati con una linea netta dall'overflow:hidden. */
-  -webkit-mask-image: radial-gradient(130% 115% at 50% 42%, #000 50%, transparent 84%);
-  mask-image: radial-gradient(130% 115% at 50% 42%, #000 50%, transparent 84%);
+  -webkit-mask-image: radial-gradient(110% 95% at 50% 38%, #000 38%, transparent 72%);
+  mask-image: radial-gradient(110% 95% at 50% 38%, #000 38%, transparent 72%);
 }
 .aurora-blob {
   position: absolute;
