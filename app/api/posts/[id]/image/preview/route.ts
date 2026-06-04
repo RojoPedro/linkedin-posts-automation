@@ -70,6 +70,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       memeBytes,
       memeWidth: dim.width ?? 1080,
       memeHeight: dim.height ?? 540,
+      memeType: dim.type,
     });
     return new NextResponse(new Uint8Array(composed), {
       headers: { "Content-Type": "image/png", "Cache-Control": "no-store" },

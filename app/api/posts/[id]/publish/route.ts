@@ -59,6 +59,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         memeBytes,
         memeWidth: dim.width ?? 1080,
         memeHeight: dim.height ?? 540,
+        memeType: dim.type,
       });
     } catch (e) {
       return NextResponse.json(
