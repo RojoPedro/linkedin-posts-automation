@@ -15,6 +15,7 @@ export interface DraftPost {
   source_text: string;
   source_pub_date: string | null;
   generated_post: string | null;
+  is_favorite: boolean;
   image: ImageData;
 }
 
@@ -34,7 +35,24 @@ export function DraftRow({ post }: { post: DraftPost }) {
   const [busy, setBusy] = useState<BusyAction>(null);
   const [confirming, setConfirming] = useState<ConfirmAction>(null);
   const [justSaved, setJustSaved] = useState(false);
+  const [favorite, setFavorite] = useState(post.is_favorite);
   const [error, setError] = useState<string | null>(null);
+
+  async function toggleFavorite() {
+    const next = !favorite;
+    setFavorite(next); // optimistic
+    try {
+      const res = await fetch(`/api/posts/${post.id}/favorite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ favorite: next }),
+      });
+      if (!res.ok) throw new Error("errore");
+      router.refresh();
+    } catch {
+      setFavorite(!next); // revert
+    }
+  }
 
   function readText(): string {
     return textRef.current?.value ?? "";
@@ -147,7 +165,11 @@ export function DraftRow({ post }: { post: DraftPost }) {
   const ageLabel = formatAge(ageDays);
 
   return (
-    <article className="rounded-xl border border-border bg-card p-4">
+    <article
+      className={`rounded-xl border bg-card p-4 ${
+        favorite ? "border-pink-400/50" : "border-border"
+      }`}
+    >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -175,12 +197,24 @@ export function DraftRow({ post }: { post: DraftPost }) {
             </span>
           )}
         </div>
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          className="shrink-0 text-sm text-muted hover:text-foreground"
-        >
-          {expanded ? "Chiudi" : "Apri"}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            onClick={toggleFavorite}
+            aria-label={favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}
+            title={favorite ? "Rimuovi dai preferiti" : "Aggiungi ai preferiti"}
+            className={`transition-colors ${
+              favorite ? "text-pink-500" : "text-muted hover:text-pink-400"
+            }`}
+          >
+            <HeartIcon filled={favorite} />
+          </button>
+          <button
+            onClick={() => setExpanded((v) => !v)}
+            className="text-sm text-muted hover:text-foreground"
+          >
+            {expanded ? "Chiudi" : "Apri"}
+          </button>
+        </div>
       </header>
 
       {expanded && (
@@ -267,6 +301,25 @@ function StatusBadge({ status }: { status: DraftPost["status"] }) {
     <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${map[status]}`}>
       {status}
     </span>
+  );
+}
+
+function HeartIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z" />
+    </svg>
   );
 }
 

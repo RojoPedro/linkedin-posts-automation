@@ -40,6 +40,8 @@ create table if not exists public.posts (
 
   generated_post    text,        -- output LLM
   status            post_status not null default 'pending',
+  is_favorite       boolean not null default false,  -- cuore: in cima alla lista
+  is_read           boolean not null default false,  -- per badge "non letti" in nav
 
   -- post-publish
   linkedin_post_id  text unique, -- URN restituito da LinkedIn

@@ -3,6 +3,7 @@ import { isAuthenticated } from "@/lib/dashboard-auth";
 import { IdeasList } from "@/components/ideas-list";
 import { UnauthorizedCallout } from "@/components/unauthorized-callout";
 import { Aurora } from "@/components/aurora";
+import { MarkRead } from "@/components/mark-read";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ async function Loaded() {
   const supabase = createServiceClient();
   const { data: posts, error } = await supabase
     .from("posts")
-    .select("id, created_at, topic, source_title, source_url, source_text, source_pub_date")
+    .select("id, created_at, topic, source_title, source_url, source_text, source_pub_date, is_read")
     .eq("status", "pending")
     .order("created_at", { ascending: false })
     .limit(300);
@@ -43,6 +44,8 @@ async function Loaded() {
     );
   }
 
+  const hasUnread = (posts ?? []).some((p) => !p.is_read);
+
   if ((posts ?? []).length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted">
@@ -51,5 +54,10 @@ async function Loaded() {
     );
   }
 
-  return <IdeasList posts={posts!} />;
+  return (
+    <>
+      <MarkRead status="pending" hasUnread={hasUnread} />
+      <IdeasList posts={posts!} />
+    </>
+  );
 }

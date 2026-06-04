@@ -2,6 +2,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { DraftsList } from "@/components/drafts-list";
 import { UnauthorizedCallout } from "@/components/unauthorized-callout";
+import { MarkRead } from "@/components/mark-read";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ async function Loaded() {
   const { data: posts, error } = await supabase
     .from("posts")
     .select(
-      "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url",
+      "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post, is_favorite, is_read, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url",
     )
     .eq("status", "draft")
     .order("created_at", { ascending: false })
@@ -50,6 +51,8 @@ async function Loaded() {
     );
   }
 
+  const hasUnread = (posts ?? []).some((p) => !p.is_read);
+
   const reshaped = (posts ?? []).map((p) => ({
     id: p.id,
     created_at: p.created_at,
@@ -60,6 +63,7 @@ async function Loaded() {
     source_text: p.source_text,
     source_pub_date: p.source_pub_date,
     generated_post: p.generated_post,
+    is_favorite: p.is_favorite,
     image: {
       header_title: p.header_title,
       header_subtitle: p.header_subtitle,
@@ -70,5 +74,10 @@ async function Loaded() {
     },
   }));
 
-  return <DraftsList posts={reshaped} />;
+  return (
+    <>
+      <MarkRead status="draft" hasUnread={hasUnread} />
+      <DraftsList posts={reshaped} />
+    </>
+  );
 }
