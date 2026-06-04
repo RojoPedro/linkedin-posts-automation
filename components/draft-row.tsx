@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ImageSection, type ImageData } from "@/components/image-section";
 
@@ -23,14 +23,32 @@ type ConfirmAction = "publish" | "delete" | null;
 export function DraftRow({ post }: { post: DraftPost }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
-  const [text, setText] = useState(post.generated_post ?? "");
+  // Textarea UNCONTROLLED (ref + defaultValue): un controlled value resetta
+  // la undo-history nativa del browser ad ogni keystroke -> ctrl-z cancellava
+  // lettera per lettera. Con uncontrolled l'undo torna parola-per-parola.
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const [savedText, setSavedText] = useState(post.generated_post ?? "");
+  const [charCount, setCharCount] = useState((post.generated_post ?? "").length);
+  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState<BusyAction>(null);
   const [confirming, setConfirming] = useState<ConfirmAction>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isDirty = text !== savedText;
+  function readText(): string {
+    return textRef.current?.value ?? "";
+  }
+  function onTextInput() {
+    const v = readText();
+    setCharCount(v.length);
+    setDirty(v !== savedText);
+  }
+  function setTextValue(v: string) {
+    if (textRef.current) textRef.current.value = v;
+    setSavedText(v);
+    setCharCount(v.length);
+    setDirty(false);
+  }
 
   // Auto-revert dello stato "conferma" dopo 4 secondi senza click
   useEffect(() => {
@@ -46,8 +64,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
       const res = await fetch(`/api/posts/${post.id}/generate`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "errore");
-      setText(data.generated_post);
-      setSavedText(data.generated_post);
+      setTextValue(data.generated_post);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -57,7 +74,8 @@ export function DraftRow({ post }: { post: DraftPost }) {
   }
 
   async function handleSave() {
-    if (!isDirty) return;
+    if (!dirty) return;
+    const text = readText();
     setBusy("save");
     setError(null);
     try {
@@ -69,6 +87,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "errore");
       setSavedText(text);
+      setDirty(false);
       setJustSaved(true);
       setTimeout(() => setJustSaved(false), 1800);
       router.refresh();
@@ -91,7 +110,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
       const res = await fetch(`/api/posts/${post.id}/publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text: readText() }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "errore");
@@ -168,17 +187,18 @@ export function DraftRow({ post }: { post: DraftPost }) {
           {/* Sezione VISUAL: header sx + meme dx, stacked al publish */}
           <ImageSection postId={post.id} initial={post.image} />
 
-          {/* Sezione TESTO */}
+          {/* Sezione TESTO (uncontrolled per undo nativo) */}
           <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
+            ref={textRef}
+            defaultValue={post.generated_post ?? ""}
+            onChange={onTextInput}
             placeholder={post.status === "pending" ? "Genera il draft per popolare questo campo" : ""}
             rows={10}
             className="w-full resize-y rounded-lg border border-border bg-background p-3 font-mono text-sm"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-muted">
-              {text.length} caratteri{isDirty && !justSaved ? " · non salvato" : ""}
+              {charCount} caratteri{dirty && !justSaved ? " · non salvato" : ""}
             </span>
             <div className="flex flex-wrap gap-2">
               <button
@@ -201,7 +221,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
               </button>
               <button
                 onClick={handleSave}
-                disabled={busy !== null || !isDirty || text.length === 0}
+                disabled={busy !== null || !dirty || charCount === 0}
                 className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted/10 disabled:opacity-50"
               >
                 {busy === "save"
@@ -212,7 +232,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
               </button>
               <button
                 onClick={handlePublish}
-                disabled={busy !== null || text.length === 0}
+                disabled={busy !== null || charCount === 0}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium text-white transition-colors disabled:opacity-50 ${
                   confirming === "publish" ? "bg-amber-600 hover:bg-amber-700" : "bg-accent hover:opacity-90"
                 }`}

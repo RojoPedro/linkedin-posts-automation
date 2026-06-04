@@ -11,9 +11,9 @@ export default async function DraftsPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold">Drafts</h1>
+        <h1 className="text-2xl font-semibold">Draft</h1>
         <p className="mt-1 text-sm text-muted">
-          Newsletter ingested + draft generati. Filtra, revisiona, modifica, pubblica.
+          Post in lavorazione. Rifinisci testo e visual, poi pubblica.
         </p>
       </header>
 
@@ -29,7 +29,7 @@ async function Loaded() {
     .select(
       "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url",
     )
-    .in("status", ["pending", "draft"])
+    .eq("status", "draft")
     .order("created_at", { ascending: false })
     .limit(200);
 
@@ -44,7 +44,8 @@ async function Loaded() {
   if ((posts ?? []).length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted">
-        Nessuna newsletter in coda. Il cron RSS gira ogni mattina.
+        Nessun draft in lavorazione. Crea il primo dalla sezione{" "}
+        <a href="/ideas" className="text-accent hover:underline">Idee</a>.
       </div>
     );
   }
