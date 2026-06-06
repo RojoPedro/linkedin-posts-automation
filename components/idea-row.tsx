@@ -12,13 +12,27 @@ export interface IdeaPost {
   source_url: string | null;
   source_text: string;
   source_pub_date: string | null;
+  is_read: boolean;
 }
 
 export function IdeaRow({ post }: { post: IdeaPost }) {
   const router = useRouter();
   const [busy, setBusy] = useState<null | "create" | "discard">(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [read, setRead] = useState(post.is_read);
   const [error, setError] = useState<string | null>(null);
+
+  function markReadOnce() {
+    if (read) return;
+    setRead(true); // ottimistico: nasconde subito il badge NUOVO
+    void fetch(`/api/posts/${post.id}/read`, { method: "POST" }).then(() => router.refresh());
+  }
+
+  function handleOpen() {
+    setExpanded((v) => !v);
+    markReadOnce();
+  }
 
   async function handleCreate() {
     setBusy("create");
@@ -27,7 +41,6 @@ export function IdeaRow({ post }: { post: IdeaPost }) {
       const res = await fetch(`/api/posts/${post.id}/generate`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "errore");
-      // Diventa draft -> esce dalle Idee. router.refresh la rimuove.
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -55,12 +68,22 @@ export function IdeaRow({ post }: { post: IdeaPost }) {
   }
 
   const pubDate = post.source_pub_date ? new Date(post.source_pub_date) : new Date(post.created_at);
-  const preview = cleanPreview(post.source_text).slice(0, 160).trim();
+  const fullText = cleanPreview(post.source_text);
+  const preview = fullText.slice(0, 160).trim();
 
   return (
-    <article className="flex flex-col gap-2 rounded-xl border border-border/60 bg-card/70 p-4 backdrop-blur-md transition-colors hover:border-border sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0 flex-1">
+    <article
+      className={`flex flex-col gap-2 rounded-xl border bg-card/70 p-4 backdrop-blur-md transition-colors sm:flex-row sm:items-start sm:justify-between ${
+        read ? "border-border/60 hover:border-border" : "border-accent/50"
+      }`}
+    >
+      <button onClick={handleOpen} className="min-w-0 flex-1 text-left">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          {!read && (
+            <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+              Nuovo
+            </span>
+          )}
           <TopicBadge topic={post.topic} />
           <span title={pubDate.toLocaleString("it-IT")}>{formatAge(pubDate)}</span>
           {post.source_url && (
@@ -70,6 +93,7 @@ export function IdeaRow({ post }: { post: IdeaPost }) {
                 href={post.source_url}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
                 className="text-accent hover:underline"
               >
                 {safeHost(post.source_url)}
@@ -78,9 +102,11 @@ export function IdeaRow({ post }: { post: IdeaPost }) {
           )}
         </div>
         <h3 className="mt-1 font-medium leading-snug">{post.source_title ?? "(senza titolo)"}</h3>
-        <p className="mt-1 line-clamp-2 text-sm text-muted">{preview}…</p>
+        <p className={`mt-1 text-sm text-muted ${expanded ? "" : "line-clamp-2"}`}>
+          {expanded ? fullText : `${preview}…`}
+        </p>
         {error && <p className="mt-1 text-xs text-red-500">⚠ {error}</p>}
-      </div>
+      </button>
 
       <div className="flex shrink-0 gap-2 sm:flex-col">
         <button

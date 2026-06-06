@@ -16,6 +16,7 @@ export interface DraftPost {
   source_pub_date: string | null;
   generated_post: string | null;
   is_favorite: boolean;
+  is_read: boolean;
   image: ImageData;
 }
 
@@ -36,7 +37,17 @@ export function DraftRow({ post }: { post: DraftPost }) {
   const [confirming, setConfirming] = useState<ConfirmAction>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [favorite, setFavorite] = useState(post.is_favorite);
+  const [read, setRead] = useState(post.is_read);
   const [error, setError] = useState<string | null>(null);
+
+  function handleToggleExpand() {
+    const opening = !expanded;
+    setExpanded(opening);
+    if (opening && !read) {
+      setRead(true); // ottimistico: nasconde il badge NUOVO
+      void fetch(`/api/posts/${post.id}/read`, { method: "POST" }).then(() => router.refresh());
+    }
+  }
 
   async function toggleFavorite() {
     const next = !favorite;
@@ -173,6 +184,11 @@ export function DraftRow({ post }: { post: DraftPost }) {
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            {!read && (
+              <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                Nuovo
+              </span>
+            )}
             <StatusBadge status={post.status} />
             <TopicBadge topic={post.topic} />
             <span>·</span>
@@ -209,7 +225,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
             <HeartIcon filled={favorite} />
           </button>
           <button
-            onClick={() => setExpanded((v) => !v)}
+            onClick={handleToggleExpand}
             className="text-sm text-muted hover:text-foreground"
           >
             {expanded ? "Chiudi" : "Apri"}

@@ -3,7 +3,6 @@ import { isAuthenticated } from "@/lib/dashboard-auth";
 import { IdeasList } from "@/components/ideas-list";
 import { UnauthorizedCallout } from "@/components/unauthorized-callout";
 import { Aurora } from "@/components/aurora";
-import { MarkRead } from "@/components/mark-read";
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +43,6 @@ async function Loaded() {
     );
   }
 
-  const hasUnread = (posts ?? []).some((p) => !p.is_read);
-
   if ((posts ?? []).length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted">
@@ -54,10 +51,5 @@ async function Loaded() {
     );
   }
 
-  return (
-    <>
-      <MarkRead status="pending" hasUnread={hasUnread} />
-      <IdeasList posts={posts!} />
-    </>
-  );
+  return <IdeasList posts={posts!} />;
 }

@@ -2,7 +2,6 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { DraftsList } from "@/components/drafts-list";
 import { UnauthorizedCallout } from "@/components/unauthorized-callout";
-import { MarkRead } from "@/components/mark-read";
 
 export const dynamic = "force-dynamic";
 
@@ -51,8 +50,6 @@ async function Loaded() {
     );
   }
 
-  const hasUnread = (posts ?? []).some((p) => !p.is_read);
-
   const reshaped = (posts ?? []).map((p) => ({
     id: p.id,
     created_at: p.created_at,
@@ -64,6 +61,7 @@ async function Loaded() {
     source_pub_date: p.source_pub_date,
     generated_post: p.generated_post,
     is_favorite: p.is_favorite,
+    is_read: p.is_read,
     image: {
       header_title: p.header_title,
       header_subtitle: p.header_subtitle,
@@ -74,10 +72,5 @@ async function Loaded() {
     },
   }));
 
-  return (
-    <>
-      <MarkRead status="draft" hasUnread={hasUnread} />
-      <DraftsList posts={reshaped} />
-    </>
-  );
+  return <DraftsList posts={reshaped} />;
 }
