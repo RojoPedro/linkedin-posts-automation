@@ -52,6 +52,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
   async function toggleFavorite() {
     const next = !favorite;
     setFavorite(next); // optimistic
+    if (next) setRead(true); // mettere tra i preferiti = non piu' nuovo
     try {
       const res = await fetch(`/api/posts/${post.id}/favorite`, {
         method: "POST",
@@ -178,7 +179,11 @@ export function DraftRow({ post }: { post: DraftPost }) {
   return (
     <article
       className={`rounded-xl border bg-card p-4 ${
-        favorite ? "border-pink-400/50" : "border-border"
+        !read
+          ? "border-red-500 ring-1 ring-red-500/40"
+          : favorite
+            ? "border-pink-400/50"
+            : "border-border"
       }`}
     >
       <header className="flex items-start justify-between gap-3">

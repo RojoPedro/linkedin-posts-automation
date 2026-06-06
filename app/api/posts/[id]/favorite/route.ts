@@ -20,10 +20,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const supabase = createServiceClient();
-  const { error } = await supabase
-    .from("posts")
-    .update({ is_favorite: parsed.data.favorite })
-    .eq("id", id);
+  // Mettere tra i preferiti implica averlo visto -> marca anche letto.
+  const update = parsed.data.favorite
+    ? { is_favorite: true, is_read: true }
+    : { is_favorite: false };
+  const { error } = await supabase.from("posts").update(update).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true, favorite: parsed.data.favorite });
 }
