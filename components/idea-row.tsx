@@ -74,13 +74,13 @@ export function IdeaRow({ post }: { post: IdeaPost }) {
   return (
     <article
       className={`flex flex-col gap-2 rounded-xl border bg-card/70 p-4 backdrop-blur-md transition-colors sm:flex-row sm:items-start sm:justify-between ${
-        read ? "border-border/60 hover:border-border" : "border-accent/50"
+        read ? "border-border/60 hover:border-border" : "border-red-500 ring-1 ring-red-500/40"
       }`}
     >
       <button onClick={handleOpen} className="min-w-0 flex-1 text-left">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           {!read && (
-            <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+            <span className="rounded bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
               Nuovo
             </span>
           )}

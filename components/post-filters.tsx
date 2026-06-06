@@ -50,6 +50,8 @@ export function PostFilterBar({
   setSortBy,
   query,
   setQuery,
+  onlyNew,
+  setOnlyNew,
   activeFilters,
   onReset,
   countLabel,
@@ -63,6 +65,8 @@ export function PostFilterBar({
   setSortBy: (v: SortBy) => void;
   query: string;
   setQuery: (v: string) => void;
+  onlyNew: boolean;
+  setOnlyNew: (v: boolean) => void;
   activeFilters: number;
   onReset: () => void;
   countLabel: string;
@@ -95,6 +99,22 @@ export function PostFilterBar({
             className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-sm hover:bg-muted/10"
           >
             {sortBy === "latest" ? "↓ Più recenti" : "↑ Più vecchie"}
+          </button>
+        </label>
+
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="text-muted">Solo nuovi</span>
+          <button
+            type="button"
+            onClick={() => setOnlyNew(!onlyNew)}
+            aria-pressed={onlyNew}
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+              onlyNew
+                ? "border-red-500 bg-red-500/10 text-red-600"
+                : "border-border bg-background hover:bg-muted/10"
+            }`}
+          >
+            {onlyNew ? "● Nuovi" : "○ Tutti"}
           </button>
         </label>
 
