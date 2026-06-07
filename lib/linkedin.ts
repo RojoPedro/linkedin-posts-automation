@@ -220,3 +220,31 @@ export async function publishLinkedInPost(
   if (!urn) throw new Error("LinkedIn API: missing x-restli-id header");
   return { urn };
 }
+
+/**
+ * Elimina un post su LinkedIn dato il suo URN (quello salvato in
+ * posts.linkedin_post_id, restituito alla pubblicazione).
+ *
+ * 204 = eliminato; 404 = gia' non esiste -> trattato come successo.
+ * Docs: DELETE https://api.linkedin.com/v2/ugcPosts/{urn-url-encoded}
+ */
+export async function deleteLinkedInPost(urn: string): Promise<void> {
+  const supabase = createServiceClient();
+  const auth = await getValidAuth(supabase);
+
+  const res = await fetch(
+    `https://api.linkedin.com/v2/ugcPosts/${encodeURIComponent(urn)}`,
+    {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${auth.access_token}`,
+        "X-Restli-Protocol-Version": "2.0.0",
+      },
+    },
+  );
+
+  if (!res.ok && res.status !== 404) {
+    const errText = await res.text();
+    throw new Error(`LinkedIn delete ${res.status}: ${errText}`);
+  }
+}
