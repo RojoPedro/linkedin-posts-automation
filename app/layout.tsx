@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { AuthLink } from "@/components/auth-link";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -29,6 +30,12 @@ async function unreadCounts(authed: boolean): Promise<{ ideas: number; drafts: n
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Il middleware imposta la superficie in base all'hostname.
+  const surface = (await headers()).get("x-outlinked-surface");
+  if (surface === "public") {
+    return <PublicShell>{children}</PublicShell>;
+  }
+
   const authed = await isAuthenticated();
   const unread = await unreadCounts(authed);
 
@@ -56,6 +63,31 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
           <footer className="border-t border-border px-4 py-4 text-xs text-muted sm:px-6">
             zero-cost stack: Next.js · Supabase · Gemini · GH Actions
+          </footer>
+        </div>
+      </body>
+    </html>
+  );
+}
+
+/** Chrome del blog pubblico: niente nav admin, niente login. */
+function PublicShell({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="it">
+      <body className="min-h-screen">
+        <div className="mx-auto flex min-h-screen max-w-5xl flex-col">
+          <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
+            <Link href="/blog" className="flex items-center gap-2 text-base font-semibold sm:text-lg">
+              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded bg-[#1c79c4] text-[10px] font-black text-white">
+                out
+              </span>
+              Outlinked
+            </Link>
+            <span className="text-xs text-muted sm:text-sm">il meglio, in formato meme</span>
+          </header>
+          <main className="flex-1 px-4 py-6 sm:px-6 sm:py-10">{children}</main>
+          <footer className="border-t border-border px-4 py-6 text-xs text-muted sm:px-6">
+            Outlinked · meme generati a partire dalle newsletter che leggo
           </footer>
         </div>
       </body>
