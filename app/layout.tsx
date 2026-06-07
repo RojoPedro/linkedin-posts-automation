@@ -83,7 +83,7 @@ function PublicShell({ children }: { children: React.ReactNode }) {
               </span>
               Outlinked
             </Link>
-            <span className="text-xs text-muted sm:text-sm">il meglio, in formato meme</span>
+            <span className="text-xs text-muted sm:text-sm">offerto da Pedro Rojo</span>
           </header>
           <main className="flex-1 px-4 py-6 sm:px-6 sm:py-10">{children}</main>
           <footer className="border-t border-border px-4 py-6 text-xs text-muted sm:px-6">

@@ -150,16 +150,45 @@ function HistoryRow({
           <button
             onClick={handleDelete}
             disabled={busy}
-            className={`rounded-lg border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${
+            aria-label={confirming ? "Conferma elimina" : "Elimina"}
+            title={confirming ? "Conferma elimina" : "Elimina"}
+            className={`inline-flex items-center justify-center rounded-lg border p-1.5 transition-colors disabled:opacity-50 ${
               confirming
                 ? "border-red-500 bg-red-500/10 text-red-600"
                 : "border-border text-muted hover:border-red-400 hover:text-red-500"
             }`}
           >
-            {busy ? "Eliminando…" : confirming ? "Conferma elimina" : "Elimina"}
+            {busy ? (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            ) : (
+              <TrashIcon />
+            )}
           </button>
         </td>
       )}
     </tr>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 6h18" />
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <line x1="10" x2="10" y1="11" y2="17" />
+      <line x1="14" x2="14" y1="11" y2="17" />
+    </svg>
   );
 }

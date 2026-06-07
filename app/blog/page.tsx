@@ -7,7 +7,7 @@ import { stripHighlights } from "@/components/highlighted-text";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Outlinked — il meglio, in formato meme",
+  title: "Cultura digitale, in formato meme",
   description:
     "I post pubblicati con il loro meme: tech, AI e dintorni raccontati con un meme.",
 };
@@ -25,7 +25,7 @@ export default async function BlogIndexPage({
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold sm:text-3xl">Il meglio, in formato meme</h1>
+        <h1 className="text-2xl font-semibold sm:text-3xl">Cultura digitale, in formato meme</h1>
         <p className="mt-1 text-sm text-muted">
           {all.length} post · ogni newsletter ridotta all&apos;osso e a un meme.
         </p>
