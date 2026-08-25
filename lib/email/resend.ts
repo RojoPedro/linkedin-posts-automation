@@ -81,12 +81,26 @@ export async function sendConfirmationEmail(
   `;
 
   try {
-    const res = await resend.emails.send({
-      from: env.RESEND_FROM_EMAIL || "Outlinked <onboarding@resend.dev>",
+    let fromAddress = env.RESEND_FROM_EMAIL || "Outlinked <onboarding@resend.dev>";
+    let res = await resend.emails.send({
+      from: fromAddress,
       to: recipientEmail,
       subject: "👉 Conferma la tua iscrizione a Outlinked",
       html,
     });
+
+    if (res.error && fromAddress !== "Outlinked <onboarding@resend.dev>") {
+      console.warn(
+        "Invio con dominio custom fallito (dominio non ancora verificato?), riprovo con onboarding@resend.dev:",
+        res.error.message,
+      );
+      res = await resend.emails.send({
+        from: "Outlinked <onboarding@resend.dev>",
+        to: recipientEmail,
+        subject: "👉 Conferma la tua iscrizione a Outlinked",
+        html,
+      });
+    }
 
     if (res.error) {
       console.error("Resend error:", res.error);
@@ -226,12 +240,22 @@ export async function sendDailyNewsletterEmail(
   `;
 
   try {
-    const res = await resend.emails.send({
-      from: env.RESEND_FROM_EMAIL || "Outlinked <onboarding@resend.dev>",
+    let fromAddress = env.RESEND_FROM_EMAIL || "Outlinked <onboarding@resend.dev>";
+    let res = await resend.emails.send({
+      from: fromAddress,
       to: recipientEmail,
       subject: `☕ Outlinked: ${cleanTitle}`,
       html,
     });
+
+    if (res.error && fromAddress !== "Outlinked <onboarding@resend.dev>") {
+      res = await resend.emails.send({
+        from: "Outlinked <onboarding@resend.dev>",
+        to: recipientEmail,
+        subject: `☕ Outlinked: ${cleanTitle}`,
+        html,
+      });
+    }
 
     if (res.error) {
       return { ok: false, error: res.error.message };
