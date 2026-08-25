@@ -5,6 +5,8 @@ import { publishLinkedInPost } from "@/lib/linkedin";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { composeFinalImage } from "@/lib/image/compose";
 import { fetchImgflipBytes } from "@/lib/image/imgflip";
+import { getBlogPost } from "@/lib/blog";
+import { broadcastDailyNewsletter } from "@/lib/email/dispatcher";
 import sizeOf from "image-size";
 
 export const runtime = "nodejs";
@@ -86,6 +88,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (updateError) {
       return NextResponse.json({ error: updateError.message }, { status: 500 });
+    }
+
+    try {
+      const blogPost = await getBlogPost(id);
+      if (blogPost) {
+        await broadcastDailyNewsletter(blogPost);
+      }
+    } catch (e) {
+      console.warn("Newsletter broadcast warning:", e);
     }
 
     return NextResponse.json({ ok: true, urn });
