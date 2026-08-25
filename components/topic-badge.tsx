@@ -1,21 +1,25 @@
-import { topicHex } from "@/lib/topic-colors";
+import { topicHex, topicLabel } from "@/lib/topic-colors";
 
 /**
- * Badge topic colorato. Usa colori inline (tint bg + bordo + testo) ricavati
- * dalla palette condivisa, cosi' ogni categoria ha la sua identita' visiva.
+ * Badge topic raffinato con micro-dot luminoso e stile a pillola.
  */
 export function TopicBadge({ topic }: { topic: string }) {
   const hex = topicHex(topic);
+  const label = topicLabel(topic);
   return (
     <span
-      className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide shadow-sm"
       style={{
         color: hex,
-        backgroundColor: `${hex}1f`, // ~12% alpha
-        border: `1px solid ${hex}40`, // ~25% alpha
+        backgroundColor: `${hex}18`,
+        border: `1px solid ${hex}35`,
       }}
     >
-      {topic}
+      <span
+        className="h-1.5 w-1.5 rounded-full"
+        style={{ backgroundColor: hex }}
+      />
+      <span>{label}</span>
     </span>
   );
 }

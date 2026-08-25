@@ -93,22 +93,30 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 /** Chrome del blog pubblico: niente nav admin, niente login. */
 function PublicShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="it">
-      <body className="min-h-screen">
-        <div className="mx-auto flex min-h-screen max-w-5xl flex-col">
-          <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
-            <Link href="/blog" title="Outlinked — Torna alla Home del Blog" className="flex items-center gap-2 text-base font-semibold sm:text-lg">
-              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded bg-[#1c79c4] text-[10px] font-black text-white">
+    <html lang="it" className="dark">
+      <body className="min-h-screen bg-[#0B0F17] text-slate-100 antialiased selection:bg-[#1c79c4] selection:text-white">
+        {/* Subtle Ambient Radial Glow */}
+        <div
+          className="fixed inset-0 pointer-events-none -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(28,121,196,0.18),transparent_70%)]"
+          aria-hidden="true"
+        />
+
+        <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 sm:px-6">
+          <header className="flex items-center justify-between gap-4 border-b border-white/[0.08] py-4 sm:py-5">
+            <Link href="/blog" title="Outlinked — Torna alla Home del Blog" className="flex items-center gap-2.5 text-base font-bold sm:text-lg text-white group">
+              <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1c79c4] text-[11px] font-black text-white shadow-md shadow-[#1c79c4]/30 group-hover:scale-105 transition-transform">
                 out
               </span>
-              Outlinked
+              <span>Outlinked</span>
             </Link>
-            <span className="text-xs text-muted sm:text-sm">By Pedro Rojo</span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-mono text-slate-400">By Pedro Rojo</span>
+            </div>
           </header>
-          <main className="flex-1 px-4 py-6 sm:px-6 sm:py-10">{children}</main>
-          <footer className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border px-4 py-6 text-xs text-muted sm:px-6">
+          <main className="flex-1 py-8 sm:py-10">{children}</main>
+          <footer className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/[0.08] py-6 text-xs text-slate-400">
             <span>Outlinked · Curato da Pedro Rojo</span>
-            <span className="text-[11px] text-muted-foreground/80">
+            <span className="text-[11px] text-slate-500">
               In qualità di Affiliato Amazon, Outlinked riceve un guadagno dagli acquisti idonei.
             </span>
           </footer>
