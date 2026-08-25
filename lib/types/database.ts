@@ -78,6 +78,10 @@ type NewsletterSubscribersRow = {
   email: string;
   active: boolean;
   source: string | null;
+  status: string;
+  confirmation_token: string | null;
+  confirmed_at: string | null;
+  unsubscribed_at: string | null;
 };
 
 type PostVotesRow = {

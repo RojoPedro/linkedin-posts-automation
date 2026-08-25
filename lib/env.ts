@@ -17,6 +17,8 @@ const serverSchema = z.object({
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_WHATSAPP_FROM: z.string().optional(),
   WHATSAPP_RECIPIENT_PHONE: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM_EMAIL: z.string().default("Outlinked <newsletter@pedrorojo.com>"),
 });
 
 const publicSchema = z.object({
@@ -58,6 +60,8 @@ export function serverEnv() {
       TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
       TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM,
       WHATSAPP_RECIPIENT_PHONE: process.env.WHATSAPP_RECIPIENT_PHONE,
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
     });
   }
   return _serverEnv;

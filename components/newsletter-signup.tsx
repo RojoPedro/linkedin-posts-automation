@@ -5,6 +5,7 @@ import { topicHex } from "@/lib/topic-colors";
 
 export function NewsletterSignup({ topic = "tech" }: { topic?: string }) {
   const [email, setEmail] = useState("");
+  const [hpField, setHpField] = useState(""); // Honeypot anti-bot
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export function NewsletterSignup({ topic = "tech" }: { topic?: string }) {
       const res = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, hp_field: hpField }),
       });
 
       const data = await res.json();
@@ -53,10 +54,23 @@ export function NewsletterSignup({ topic = "tech" }: { topic?: string }) {
 
       {success ? (
         <div className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-300 font-medium">
-          🎉 Iscrizione avvenuta con successo! A presto nella tua casella di posta.
+          📩 <strong>Ti abbiamo inviato un'email di conferma!</strong><br />
+          Controlla la tua casella di posta e clicca sul link per attivare l'iscrizione.
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-5 flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
+        <form onSubmit={handleSubmit} className="mt-5 flex flex-col sm:flex-row gap-2 max-w-md mx-auto relative">
+          {/* Honeypot field - invisibile agli utenti, trappola per spam bot */}
+          <input
+            type="text"
+            name="hp_field"
+            value={hpField}
+            onChange={(e) => setHpField(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="absolute left-[-9999px] opacity-0 h-0 w-0"
+          />
+
           <input
             type="email"
             value={email}
