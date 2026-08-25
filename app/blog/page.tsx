@@ -37,8 +37,7 @@ export default async function BlogIndexPage({
         {/* H1 con il marker highlight blu organico sulla parola 'Meme' */}
         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
           Cultura Formato{" "}
-          <span className="relative inline-block text-white px-3 py-0.5 mx-1 font-black">
-            <span className="absolute inset-0 -rotate-1 rounded-xl bg-gradient-to-r from-[#1c79c4] to-[#2563eb] -z-10 shadow-lg shadow-[#1c79c4]/30" />
+          <span className="inline-block -rotate-1 rounded-xl bg-gradient-to-r from-[#1c79c4] to-[#2563eb] px-3 py-0.5 text-white shadow-lg shadow-[#1c79c4]/30">
             Meme
           </span>
         </h1>
