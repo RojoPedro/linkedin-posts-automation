@@ -18,7 +18,7 @@ const serverSchema = z.object({
   TWILIO_WHATSAPP_FROM: z.string().optional(),
   WHATSAPP_RECIPIENT_PHONE: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
-  RESEND_FROM_EMAIL: z.string().default("Outlinked <newsletter@pedrorojo.com>"),
+  RESEND_FROM_EMAIL: z.string().default("Outlinked <outlinked@pedrorojo.com>"),
 });
 
 const publicSchema = z.object({
