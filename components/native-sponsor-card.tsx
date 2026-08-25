@@ -6,7 +6,7 @@ interface NativeSponsorCardProps {
   topic?: string;
 }
 
-// Fallback contestuali per categoria con tracking Amazon e partner
+// Fallback contestuali per categoria con query di ricerca Amazon garantite (zero 404)
 const DEFAULT_SPONSORS: Record<string, SponsoredCard> = {
   finance: {
     sponsor_name: "Finanza & Rendimenti",
@@ -15,7 +15,8 @@ const DEFAULT_SPONSORS: Record<string, SponsoredCard> = {
     description:
       "Lezioni senza tempo su ricchezza, avidità e felicità per gestire investimenti e finanza personale con lucidità.",
     cta_text: "Vedi su Amazon.it →",
-    cta_url: "https://www.amazon.it/dp/8820071378?tag=outlinked02-21",
+    cta_url:
+      "https://www.amazon.it/s?k=La+psicologia+dei+soldi+Morgan+Housel+libro&tag=outlinked02-21",
   },
   tech: {
     sponsor_name: "Tech & Coding",
@@ -24,7 +25,8 @@ const DEFAULT_SPONSORS: Record<string, SponsoredCard> = {
     description:
       "Schermo antiriflesso da 6,8 pollici, tonalità della luce regolabile e settimane di autonomia per la lettura quotidiana.",
     cta_text: "Scopri su Amazon.it →",
-    cta_url: "https://www.amazon.it/dp/B08N3TCP2F?tag=outlinked02-21",
+    cta_url:
+      "https://www.amazon.it/s?k=Kindle+Paperwhite+Amazon&tag=outlinked02-21",
   },
   growth: {
     sponsor_name: "Crescita & Produttività",
@@ -33,7 +35,8 @@ const DEFAULT_SPONSORS: Record<string, SponsoredCard> = {
     description:
       "Il framework pratico e scientifico per eliminare le cattive abitudini e costruire una routine ad alte prestazioni.",
     cta_text: "Vedi su Amazon.it →",
-    cta_url: "https://www.amazon.it/dp/8867316527?tag=outlinked02-21",
+    cta_url:
+      "https://www.amazon.it/s?k=Piccole+abitudini+per+grandi+cambiamenti+Atomic+Habits+libro&tag=outlinked02-21",
   },
 };
 
