@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { publishToLinkedInIfConnected } from "@/lib/linkedin";
+import { getBlogPost } from "@/lib/blog";
+import { broadcastDailyNewsletter } from "@/lib/email/dispatcher";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,8 +39,17 @@ export async function GET(req: Request) {
       console.warn("LinkedIn publish warning:", e);
     }
 
+    try {
+      const blogPost = await getBlogPost(postId);
+      if (blogPost) {
+        await broadcastDailyNewsletter(blogPost);
+      }
+    } catch (e) {
+      console.warn("Newsletter broadcast warning:", e);
+    }
+
     return new Response(
-      `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pubblicato!</title><style>body{font-family:sans-serif;background:#0b0f17;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}div{text-align:center;padding:2rem;background:#161c28;border-radius:1rem;border:1px solid #273244;}a{color:#10b981;text-decoration:none;font-weight:bold;margin-top:1rem;display:inline-block;}</style></head><body><div><h1>✅ Post Pubblicato con Successo!</h1><p>Il post è ora online su Outlinked.</p><a href="/blog/${postId}">Visualizza sul Blog →</a></div></body></html>`,
+      `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pubblicato!</title><style>body{font-family:sans-serif;background:#0b0f17;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}div{text-align:center;padding:2rem;background:#161c28;border-radius:1rem;border:1px solid #273244;}a{color:#10b981;text-decoration:none;font-weight:bold;margin-top:1rem;display:inline-block;}</style></head><body><div><h1>✅ Post Pubblicato con Successo!</h1><p>Il post è ora online su Outlinked e inviato agli iscritti.</p><a href="/blog/${postId}">Visualizza sul Blog →</a></div></body></html>`,
       { headers: { "Content-Type": "text/html; charset=utf-8" } },
     );
   }

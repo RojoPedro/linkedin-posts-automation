@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { publishToLinkedInIfConnected } from "@/lib/linkedin";
+import { getBlogPost } from "@/lib/blog";
+import { broadcastDailyNewsletter } from "@/lib/email/dispatcher";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,6 +52,16 @@ export async function POST(req: Request) {
       await publishToLinkedInIfConnected(postId);
     } catch (e) {
       console.warn("LinkedIn publish notice:", e);
+    }
+
+    // 3. Spedisci la newsletter agli iscritti confermati
+    try {
+      const blogPost = await getBlogPost(postId);
+      if (blogPost) {
+        await broadcastDailyNewsletter(blogPost);
+      }
+    } catch (e) {
+      console.warn("Newsletter broadcast notice:", e);
     }
 
     const appUrl =

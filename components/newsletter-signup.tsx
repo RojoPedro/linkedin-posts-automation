@@ -49,7 +49,7 @@ export function NewsletterSignup({ topic = "tech" }: { topic?: string }) {
         Rimani Aggiornato
       </h3>
       <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground sm:text-sm leading-relaxed">
-        Ricevi 1 meme + 1 pillola di analisi critica ogni mattina alle 08:00. Zero spam, solo fatti e lucidità.
+        Ricevi 1 meme + 1 pillola di analisi critica direttamente nella tua casella di posta. Zero spam, solo fatti e lucidità.
       </p>
 
       {success ? (
