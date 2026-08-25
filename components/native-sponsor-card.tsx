@@ -6,34 +6,34 @@ interface NativeSponsorCardProps {
   topic?: string;
 }
 
-// Fallback contestuali per categoria se non c'è uno sponsor custom nel DB
+// Fallback contestuali per categoria con tracking Amazon e partner
 const DEFAULT_SPONSORS: Record<string, SponsoredCard> = {
   finance: {
-    sponsor_name: "Finanza Intelligente",
-    badge: "Sponsor",
-    title: "Fai rendere la tua liquidità con interessi al 3.5% annuo",
+    sponsor_name: "Finanza & Rendimenti",
+    badge: "Consigliato",
+    title: "Lettura fondamentale: 'La psicologia dei soldi' di Morgan Housel",
     description:
-      "Scopri i migliori conti deposito e broker regolamentati in Europa con zero costi fissi e capitale garantito.",
-    cta_text: "Confronta le opzioni →",
-    cta_url: "https://www.finanzaonline.com",
+      "Lezioni senza tempo su ricchezza, avidità e felicità per gestire investimenti e finanza personale con lucidità.",
+    cta_text: "Vedi su Amazon.it →",
+    cta_url: "https://www.amazon.it/dp/8820071378?tag=outlinked02-21",
   },
   tech: {
-    sponsor_name: "Tech Tools Hub",
-    badge: "Sponsor",
-    title: "Costruisci e scala le tue app AI con database serverless",
+    sponsor_name: "Tech & Coding",
+    badge: "Consigliato",
+    title: "Kindle Paperwhite — Il miglior dispositivo per leggere saggi e tech doc",
     description:
-      "Infrastructure moderna per sviluppatori: database Postgres, Edge Functions e autenticazione integrata.",
-    cta_text: "Inizia gratis →",
-    cta_url: "https://supabase.com",
+      "Schermo antiriflesso da 6,8 pollici, tonalità della luce regolabile e settimane di autonomia per la lettura quotidiana.",
+    cta_text: "Scopri su Amazon.it →",
+    cta_url: "https://www.amazon.it/dp/B08N3TCP2F?tag=outlinked02-21",
   },
   growth: {
-    sponsor_name: "Mastery & Focus",
-    badge: "Sponsor",
-    title: "Le migliori letture e framework per raddoppiare la produttività",
+    sponsor_name: "Crescita & Produttività",
+    badge: "Consigliato",
+    title: "Piccole abitudini per grandi cambiamenti (Atomic Habits)",
     description:
-      "Sintesi pratiche dei migliori libri di strategia, mental models e psicologia del lavoro senza fuffa.",
-    cta_text: "Esplora i framework →",
-    cta_url: "#newsletter",
+      "Il framework pratico e scientifico per eliminare le cattive abitudini e costruire una routine ad alte prestazioni.",
+    cta_text: "Vedi su Amazon.it →",
+    cta_url: "https://www.amazon.it/dp/8867316527?tag=outlinked02-21",
   },
 };
 
@@ -54,7 +54,7 @@ export function NativeSponsorCard({
           className="rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
           style={{ backgroundColor: `${accent}15`, color: accent, border: `1px solid ${accent}30` }}
         >
-          {data.badge || "Sponsor"}
+          {data.badge || "Consigliato"}
         </span>
       </div>
 

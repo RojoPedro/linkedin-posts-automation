@@ -86,8 +86,11 @@ function PublicShell({ children }: { children: React.ReactNode }) {
             <span className="text-xs text-muted sm:text-sm">By Pedro Rojo</span>
           </header>
           <main className="flex-1 px-4 py-6 sm:px-6 sm:py-10">{children}</main>
-          <footer className="border-t border-border px-4 py-6 text-xs text-muted sm:px-6">
-            Outlinked · meme generati a partire dalle newsletter che leggo
+          <footer className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border px-4 py-6 text-xs text-muted sm:px-6">
+            <span>Outlinked · Curato da Pedro Rojo</span>
+            <span className="text-[11px] text-muted-foreground/80">
+              In qualità di Affiliato Amazon, Outlinked riceve un guadagno dagli acquisti idonei.
+            </span>
           </footer>
         </div>
       </body>
