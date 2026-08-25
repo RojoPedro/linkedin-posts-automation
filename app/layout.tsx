@@ -4,6 +4,8 @@ import { headers } from "next/headers";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { AuthLink } from "@/components/auth-link";
 import { createServiceClient } from "@/lib/supabase/server";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -79,6 +81,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             zero-cost stack: Next.js · Supabase · Gemini · GH Actions
           </footer>
         </div>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
@@ -107,6 +111,8 @@ function PublicShell({ children }: { children: React.ReactNode }) {
             </span>
           </footer>
         </div>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
