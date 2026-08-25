@@ -3,6 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { AuthLink } from "@/components/auth-link";
+import { CreateCustomNewsModal } from "@/components/create-custom-news-modal";
 import { createServiceClient } from "@/lib/supabase/server";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/history" title="Storico dei post pubblicati" className="hover:text-foreground">History</Link>
               <Link href="/sources" title="Gestione delle fonti RSS" className="hover:text-foreground">Sources</Link>
               <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
+              {authed && <CreateCustomNewsModal />}
               <AuthLink authed={authed} />
             </nav>
           </header>

@@ -2,6 +2,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { DraftsList } from "@/components/drafts-list";
 import { UnauthorizedCallout } from "@/components/unauthorized-callout";
+import { CreateCustomNewsModal } from "@/components/create-custom-news-modal";
 
 export const dynamic = "force-dynamic";
 
@@ -10,11 +11,14 @@ export default async function DraftsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Draft</h1>
-        <p className="mt-1 text-sm text-muted">
-          Post in lavorazione. Rifinisci testo, meme, TL;DR e analisi, poi pubblica.
-        </p>
+      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Draft</h1>
+          <p className="mt-1 text-sm text-muted">
+            Post in lavorazione. Rifinisci testo, meme, TL;DR e analisi, poi pubblica.
+          </p>
+        </div>
+        {authed && <CreateCustomNewsModal />}
       </header>
 
       {authed ? <Loaded /> : <UnauthorizedCallout next="/drafts" />}
