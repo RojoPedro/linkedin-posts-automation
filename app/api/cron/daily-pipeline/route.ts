@@ -27,6 +27,13 @@ export async function GET(req: Request) {
 
   const supabase = createServiceClient();
 
+  // 0. Housekeeping automatico: pulizia record pending obsoleti
+  try {
+    await supabase.rpc("cleanup_old_pending_data");
+  } catch (e) {
+    console.warn("Cleanup old pending data notice:", e);
+  }
+
   // 1. Ingestione RSS
   const { data: sources } = await supabase
     .from("sources")
