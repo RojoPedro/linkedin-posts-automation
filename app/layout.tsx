@@ -11,15 +11,15 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://pedrorojo.com"),
   title: {
-    default: "Outlinked | Blog & Pillole di Pedro Rojo",
+    default: "Outlinked — Cultura Formato Meme",
     template: "%s | Outlinked",
   },
   description:
-    "Pillole critiche, analisi razionali, meme e approfondimenti su Finanza Personale, Tech & AI e Crescita.",
+    "La cultura digitale, la finanza e il tech spiegati in formato meme: pillole critiche, dati reali e zero fuffa curati da Pedro Rojo.",
   openGraph: {
-    title: "Outlinked | Blog di Pedro Rojo",
+    title: "Outlinked — Cultura Formato Meme",
     description:
-      "Pillole critiche, meme e approfondimenti su Finanza, Tech & AI e Crescita.",
+      "La cultura digitale, la finanza e il tech spiegati in formato meme: pillole critiche, dati reali e zero fuffa.",
     url: "https://pedrorojo.com",
     siteName: "Outlinked",
     locale: "it_IT",
@@ -60,18 +60,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen">
         <div className="mx-auto flex min-h-screen max-w-6xl flex-col">
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
-            <Link href="/" className="flex items-center gap-2 text-base font-semibold sm:text-lg">
+            <Link href="/" title="Outlinked Dashboard — Pagina Principale" className="flex items-center gap-2 text-base font-semibold sm:text-lg">
               <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded bg-[#1c79c4] text-[10px] font-black text-white">
                 out
               </span>
               Outlinked
             </Link>
             <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted sm:gap-x-5 sm:text-sm">
-              <Link href="/" className="hover:text-foreground">Overview</Link>
-              <NavItem href="/ideas" label="Idee" badge={unread.ideas} />
-              <NavItem href="/drafts" label="Draft" badge={unread.drafts} />
-              <Link href="/history" className="hover:text-foreground">History</Link>
-              <Link href="/sources" className="hover:text-foreground">Sources</Link>
+              <Link href="/" title="Panoramica delle statistiche e pubblicazioni" className="hover:text-foreground">Overview</Link>
+              <NavItem href="/ideas" label="Idee" badge={unread.ideas} title="Visualizza le idee estratte dai feed RSS" />
+              <NavItem href="/drafts" label="Draft" badge={unread.drafts} title="Visualizza e modifica le bozze pronte" />
+              <Link href="/history" title="Storico dei post pubblicati" className="hover:text-foreground">History</Link>
+              <Link href="/sources" title="Gestione delle fonti RSS" className="hover:text-foreground">Sources</Link>
               <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
               <AuthLink authed={authed} />
             </nav>
@@ -95,7 +95,7 @@ function PublicShell({ children }: { children: React.ReactNode }) {
       <body className="min-h-screen">
         <div className="mx-auto flex min-h-screen max-w-5xl flex-col">
           <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
-            <Link href="/blog" className="flex items-center gap-2 text-base font-semibold sm:text-lg">
+            <Link href="/blog" title="Outlinked — Torna alla Home del Blog" className="flex items-center gap-2 text-base font-semibold sm:text-lg">
               <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded bg-[#1c79c4] text-[10px] font-black text-white">
                 out
               </span>
@@ -118,9 +118,9 @@ function PublicShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function NavItem({ href, label, badge }: { href: string; label: string; badge: number }) {
+function NavItem({ href, label, badge, title }: { href: string; label: string; badge: number; title?: string }) {
   return (
-    <Link href={href} className="relative flex items-center gap-1.5 hover:text-foreground">
+    <Link href={href} title={title ?? label} className="relative flex items-center gap-1.5 hover:text-foreground">
       {label}
       {badge > 0 && (
         <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-[18px] text-white">

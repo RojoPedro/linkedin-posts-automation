@@ -17,7 +17,7 @@ export function RelatedPosts({ posts, topic }: RelatedPostsProps) {
         <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
           Continua a leggere su #{topic}
         </h3>
-        <Link href={`/blog?topic=${encodeURIComponent(topic)}`} className="text-xs text-accent hover:underline">
+        <Link href={`/blog?topic=${encodeURIComponent(topic)}`} title={`Vedi tutti gli articoli del topic ${topic}`} className="text-xs text-accent hover:underline">
           Tutti i post #{topic} →
         </Link>
       </div>
@@ -29,6 +29,7 @@ export function RelatedPosts({ posts, topic }: RelatedPostsProps) {
             <Link
               key={p.id}
               href={`/blog/${p.id}`}
+              title={`Leggi il post correlato: ${p.header_title ?? p.source_title ?? "Post"}`}
               className="group flex flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-[#161c28]/70 p-4 transition duration-150 hover:-translate-y-0.5 hover:border-accent hover:shadow-lg"
             >
               <div className="space-y-2.5">

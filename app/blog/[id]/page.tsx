@@ -54,7 +54,7 @@ export default async function BlogPostPage({
       <ReadingProgressBar topic={post.topic} />
 
       <article className="mx-auto flex max-w-2xl flex-col gap-6">
-        <Link href="/blog" className="text-xs text-muted hover:text-foreground">
+        <Link href="/blog" title="Torna all'indice con tutti i post" className="text-xs text-muted hover:text-foreground">
           ← Tutti i post
         </Link>
 
@@ -143,6 +143,7 @@ export default async function BlogPostPage({
           {post.linkedin_post_id && (
             <a
               href={`https://www.linkedin.com/feed/update/${post.linkedin_post_id}/`}
+              title="Apri e partecipa alla discussione ufficiale su LinkedIn"
               target="_blank"
               rel="noopener noreferrer"
               className="text-accent hover:underline font-medium"
@@ -153,6 +154,7 @@ export default async function BlogPostPage({
           {post.source_url && (
             <a
               href={post.source_url}
+              title="Apri l'articolo originale della fonte esterna"
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted hover:text-foreground hover:underline"

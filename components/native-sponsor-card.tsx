@@ -71,6 +71,7 @@ export function NativeSponsorCard({
       <div className="mt-3.5">
         <a
           href={data.cta_url}
+          title={`Approfondisci su Amazon: ${data.title}`}
           target="_blank"
           rel="noopener noreferrer sponsored"
           className="inline-flex items-center text-xs font-semibold hover:underline"

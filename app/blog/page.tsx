@@ -8,9 +8,9 @@ import { topicLabel, topicHex } from "@/lib/topic-colors";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Outlinked — Informazione Digitale & Analisi Critica",
+  title: "Outlinked — Cultura Formato Meme",
   description:
-    "Finanza Personale, Tech & AI, Crescita Personale raccontati con lucidità, dati reali e un meme.",
+    "La cultura digitale, la finanza e il tech raccontati ogni giorno in formato meme: pillole critiche, dati reali e sintesi in 30 secondi curati da Pedro Rojo.",
 };
 
 export default async function BlogIndexPage({
@@ -27,15 +27,15 @@ export default async function BlogIndexPage({
     <div className="flex flex-col gap-8">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold sm:text-3xl tracking-tight text-foreground">
-          Cultura digitale, in formato meme
+          Cultura Formato Meme
         </h1>
-        <p className="text-sm text-muted-foreground">
-          {all.length} post · Finanza, Tech e Crescita spiegati con dati reali, zero fuffa e un meme.
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          {all.length} post · La cultura digitale, la finanza e il tech spiegati in formato meme: pillole critiche, dati reali e sintesi in 30 secondi.
         </p>
       </header>
 
       {/* Navigazione Filtri Categorie */}
-      <nav className="flex flex-wrap gap-2">
+      <nav className="flex flex-wrap gap-2" aria-label="Filtra per categoria">
         <FilterChip href="/blog" label="Tutti" active={!topic} />
         {topics.map((t) => (
           <FilterChip
@@ -61,6 +61,7 @@ export default async function BlogIndexPage({
               <Link
                 key={p.id}
                 href={`/blog/${p.id}`}
+                title={`Leggi il post: ${title || "Dettaglio articolo"}`}
                 className="group flex flex-col overflow-hidden rounded-xl border border-border/80 bg-[#161c28]/80 transition-all duration-200 hover:-translate-y-1 hover:border-slate-500 hover:shadow-xl"
               >
                 <div className="flex aspect-square items-center justify-center overflow-hidden bg-black/30 p-3">
@@ -118,6 +119,7 @@ function FilterChip({
   return (
     <Link
       href={href}
+      title={`Mostra solo gli articoli della categoria ${label}`}
       className={`rounded-full border px-3.5 py-1 text-xs font-medium transition ${
         active
           ? "border-accent bg-accent/15 text-accent shadow-sm"

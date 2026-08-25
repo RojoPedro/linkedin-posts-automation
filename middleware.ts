@@ -46,10 +46,11 @@ export function middleware(req: NextRequest) {
       return NextResponse.next();
     }
 
-    // Risorse SEO essenziali (sitemap.xml, robots.txt, icone)
+    // Risorse SEO essenziali (sitemap.xml, robots.txt, llms.txt, icone)
     if (
       pathname === "/sitemap.xml" ||
       pathname === "/robots.txt" ||
+      pathname === "/llms.txt" ||
       pathname === "/icon.svg" ||
       pathname === "/favicon.ico"
     ) {
