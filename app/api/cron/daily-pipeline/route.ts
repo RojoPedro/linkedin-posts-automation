@@ -108,7 +108,7 @@ export async function GET(req: Request) {
 
   // 5. Generazione bozza completa (Content Engine + MemeAPI)
   const templates = await listImgflipTemplates();
-  const { output, pollOptions } = await generateCompleteBlogPost({
+  const { output, pollOptions, sponsoredCard } = await generateCompleteBlogPost({
     sourceTitle: selectedPost.source_title,
     sourceUrl: selectedPost.source_url,
     sourceText: articleText,
@@ -134,6 +134,7 @@ export async function GET(req: Request) {
     takeaway: output.takeaway,
     poll_question: output.poll.question,
     poll_options: pollOptions,
+    sponsored_card: sponsoredCard,
     generated_post: output.linkedin_post,
     topic: selection.topic || selectedPost.topic,
     source_text: articleText,

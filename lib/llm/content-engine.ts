@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { serverEnv } from "@/lib/env";
 import { withGeminiRetry } from "@/lib/llm/retry";
 import type { ImgflipTemplate } from "@/lib/image/imgflip";
-import type { PollOption } from "@/lib/types/database";
+import type { PollOption, SponsoredCard } from "@/lib/types/database";
 
 export interface CompleteBlogPostOutput {
   header: {
@@ -22,6 +22,12 @@ export interface CompleteBlogPostOutput {
     question: string;
     option_1: string;
     option_2: string;
+  };
+  recommendation: {
+    sponsor_name: string; // es: "Lettura Consigliata", "Tech Pick", "Finanza Pratica"
+    title: string; // es: "Libro: 'Chip War: La guerra del silicio' di Chris Miller"
+    description: string; // 1-2 frasi del perché è il perfetto approfondimento per questo articolo
+    search_keywords: string; // parole chiave per la ricerca esatta su Amazon (es: "Chip War Chris Miller libro italiano")
   };
   linkedin_post: string; // Testo pronto per LinkedIn (senza markdown)
 }
@@ -63,7 +69,14 @@ STRUTTURA DELL'OUTPUT RICHIESTO:
    - option_1: Prima opzione con emoji (es: "👍 Reale Risparmio").
    - option_2: Seconda opzione con emoji (es: "👎 Solo Fumo / Illusione").
 
-7. POST LINKEDIN (linkedin_post):
+7. RACCOMANDAZIONE AMAZON IPER-CONTESTUALE (recommendation):
+   - Scegli un libro, saggio o dispositivo/gadget reale su Amazon.it STRETTAMENTE CORRELATO a questo articolo.
+   - sponsor_name: "Lettura Consigliata", "Tech Pick", o "Approfondimento"
+   - title: Nome del libro o prodotto + autore (es. "Libro: 'L'investitore intelligente' di Benjamin Graham")
+   - description: 1-2 frasi che spiegano perché chi legge questo articolo dovrebbe leggerlo/acquistarlo.
+   - search_keywords: Query di ricerca precisa per Amazon.it (es. "Investitore intelligente Benjamin Graham libro")
+
+8. POST LINKEDIN (linkedin_post):
    - Testo piano (ZERO markdown: niente ** **, niente #, niente elenchi puntati con trattini).
    - Hook in prima riga, 2-3 paragrafi corti, domanda aperta specifica in chiusura, max 3 hashtag.
    - 700-1000 caratteri.
@@ -77,9 +90,16 @@ Restituisci ESCLUSIVAMENTE un JSON valido (senza markdown o backtick intorno) co
   "critical_analysis": "...",
   "takeaway": "...",
   "poll": { "question": "...", "option_1": "...", "option_2": "..." },
+  "recommendation": {
+    "sponsor_name": "...",
+    "title": "...",
+    "description": "...",
+    "search_keywords": "..."
+  },
   "linkedin_post": "..."
 }`;
 
+const AMAZON_AFFILIATE_TAG = "outlinked02-21";
 const MAX_SOURCE_CHARS = 7000;
 
 export async function generateCompleteBlogPost(args: {
@@ -91,6 +111,7 @@ export async function generateCompleteBlogPost(args: {
 }): Promise<{
   output: CompleteBlogPostOutput;
   pollOptions: PollOption[];
+  sponsoredCard: SponsoredCard;
 }> {
   const env = serverEnv();
   const client = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
@@ -137,7 +158,6 @@ export async function generateCompleteBlogPost(args: {
   // Validazione template meme
   const chosen = args.availableTemplates.find((t) => t.id === parsed.meme?.template_id);
   if (!chosen) {
-    // Fallback sul primo template disponibile
     const fallbackTemplate = args.availableTemplates[0];
     parsed.meme.template_id = fallbackTemplate.id;
     parsed.meme.template_name = fallbackTemplate.name;
@@ -158,8 +178,26 @@ export async function generateCompleteBlogPost(args: {
     { id: 2, label: parsed.poll?.option_2 || "👎 Non d'accordo", votes: 0 },
   ];
 
+  // Costruisci la card di affiliazione Amazon iper-contestuale con il tag outlinked02-21
+  const rec = parsed.recommendation;
+  const searchKeywords = rec?.search_keywords || rec?.title || `${args.topic} saggio`;
+  const encodedQuery = encodeURIComponent(searchKeywords.trim());
+  const amazonSearchUrl = `https://www.amazon.it/s?k=${encodedQuery}&tag=${AMAZON_AFFILIATE_TAG}`;
+
+  const sponsoredCard: SponsoredCard = {
+    sponsor_name: rec?.sponsor_name || "Consigliato",
+    badge: "Consigliato",
+    title: rec?.title || "Lettura consigliata di approfondimento",
+    description:
+      rec?.description ||
+      "Approfondisci i temi e le implicazioni di questo articolo con le migliori letture e strumenti dedicati.",
+    cta_text: "Vedi su Amazon.it →",
+    cta_url: amazonSearchUrl,
+  };
+
   return {
     output: parsed,
     pollOptions,
+    sponsoredCard,
   };
 }

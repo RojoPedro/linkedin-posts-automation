@@ -56,7 +56,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     const templates = await listImgflipTemplates();
 
     // 3. Generazione unificata con Gemini Content Engine
-    const { output, pollOptions } = await generateCompleteBlogPost({
+    const { output, pollOptions, sponsoredCard } = await generateCompleteBlogPost({
       sourceTitle: post.source_title,
       sourceUrl: post.source_url,
       sourceText: articleText,
@@ -83,6 +83,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       takeaway: output.takeaway,
       poll_question: output.poll.question,
       poll_options: pollOptions,
+      sponsored_card: sponsoredCard,
       generated_post: output.linkedin_post,
       status: "draft" as const,
       is_read: false,
