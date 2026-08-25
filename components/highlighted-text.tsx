@@ -1,17 +1,31 @@
-import { Fragment } from "react";
+import { Fragment, CSSProperties } from "react";
+import { topicHex } from "@/lib/topic-colors";
 
 /**
  * I titoli (`header_title`) usano la sintassi `[[parola]]` per evidenziare.
- * Qui la rendiamo come testo accentato. Senza markers, e' testo normale.
+ * Se viene specificato un topic, le keyword evidenziate assumono il colore della categoria.
  */
-export function HighlightedText({ text }: { text: string }) {
+export function HighlightedText({
+  text,
+  topic,
+}: {
+  text: string;
+  topic?: string;
+}) {
   const parts = text.split(/(\[\[.+?\]\])/g);
+  const color = topic ? topicHex(topic) : undefined;
+  const style: CSSProperties = color ? { color } : {};
+
   return (
     <>
       {parts.map((part, i) => {
         const m = part.match(/^\[\[(.+?)\]\]$/);
         return m ? (
-          <span key={i} className="text-accent">
+          <span
+            key={i}
+            className={color ? "font-bold" : "text-accent font-bold"}
+            style={style}
+          >
             {m[1]}
           </span>
         ) : (

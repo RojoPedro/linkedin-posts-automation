@@ -1,12 +1,8 @@
 import { createServiceClient } from "@/lib/supabase/server";
+import type { PollOption, SponsoredCard } from "@/lib/types/database";
 
 /**
- * Dati pubblici di un post per il blog.
- *
- * IMPORTANTE: questo e' l'unico punto da cui il blog pubblico legge i post.
- * Espone SOLO colonne safe (testo generato da noi, meme, topic, data, link).
- * NON espone `source_text` (contenuto grezzo della newsletter, potenzialmente
- * coperto da copyright) ne' lo stato/i draft non pubblicati.
+ * Dati pubblici di un post per il blog Outlinked.
  */
 export type BlogPost = {
   id: string;
@@ -20,15 +16,21 @@ export type BlogPost = {
   source_url: string | null;
   linkedin_post_id: string | null;
   published_at: string | null;
+  // Outlinked v2
+  tldr: string[] | null;
+  critical_analysis: string | null;
+  takeaway: string | null;
+  poll_question: string | null;
+  poll_options: PollOption[] | null;
+  sponsored_card: SponsoredCard | null;
 };
 
-// Whitelist esplicita delle colonne pubbliche (no source_text, no flag interni).
+// Whitelist delle colonne pubbliche
 const PUBLIC_COLUMNS =
-  "id, generated_post, header_title, header_subtitle, meme_image_url, meme_template_name, topic, source_title, source_url, linkedin_post_id, published_at";
+  "id, generated_post, header_title, header_subtitle, meme_image_url, meme_template_name, topic, source_title, source_url, linkedin_post_id, published_at, tldr, critical_analysis, takeaway, poll_question, poll_options, sponsored_card";
 
 /**
- * Tutti i post pubblicati che hanno un meme, dal piu' recente.
- * Solo questi compaiono nel blog pubblico.
+ * Tutti i post pubblicati che hanno un meme, dal più recente.
  */
 export async function getPublishedMemePosts(): Promise<BlogPost[]> {
   const supabase = createServiceClient();
@@ -44,8 +46,7 @@ export async function getPublishedMemePosts(): Promise<BlogPost[]> {
 }
 
 /**
- * Singolo post per la pagina di dettaglio. Restituisce null se il post non
- * esiste, non e' pubblicato o non ha un meme (cosi' la pagina fa notFound()).
+ * Singolo post per la pagina di dettaglio.
  */
 export async function getBlogPost(id: string): Promise<BlogPost | null> {
   const supabase = createServiceClient();

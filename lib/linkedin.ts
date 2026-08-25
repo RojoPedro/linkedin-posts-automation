@@ -248,3 +248,47 @@ export async function deleteLinkedInPost(urn: string): Promise<void> {
     throw new Error(`LinkedIn delete ${res.status}: ${errText}`);
   }
 }
+
+/**
+ * Prova a pubblicare il post su LinkedIn se le credenziali sono connesse in DB.
+ * Se non configurato, non genera errore bloccante.
+ */
+export async function publishToLinkedInIfConnected(postId: string): Promise<string | null> {
+  try {
+    const supabase = createServiceClient();
+    const { data: auth } = await supabase
+      .from("linkedin_auth")
+      .select("id")
+      .eq("id", 1)
+      .maybeSingle();
+    if (!auth) return null;
+
+    const { data: post } = await supabase
+      .from("posts")
+      .select("generated_post, meme_image_url")
+      .eq("id", postId)
+      .maybeSingle();
+
+    if (!post || !post.generated_post) return null;
+
+    let imageBytes: Buffer | undefined;
+    if (post.meme_image_url) {
+      try {
+        const res = await fetch(post.meme_image_url);
+        if (res.ok) {
+          imageBytes = Buffer.from(await res.arrayBuffer());
+        }
+      } catch {
+        // continua senza immagine
+      }
+    }
+
+    const { urn } = await publishLinkedInPost(post.generated_post, { imageBytes });
+    await supabase.from("posts").update({ linkedin_post_id: urn }).eq("id", postId);
+    return urn;
+  } catch (err) {
+    console.warn("publishToLinkedInIfConnected notice:", err);
+    return null;
+  }
+}
+

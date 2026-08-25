@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { generateLinkedInPost } from "@/lib/llm/gemini";
+import { generateCompleteBlogPost } from "@/lib/llm/content-engine";
+import { captionImgflipMeme, listImgflipTemplates } from "@/lib/image/imgflip";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { fetchArticleText } from "@/lib/article";
 
@@ -9,7 +10,14 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * Trigger manuale da dashboard: genera (o rigenera) il draft per UN post.
+ * Trigger da dashboard (o pipeline): genera il draft completo per UN post:
+ * - Titolo accattivante con parole chiave evidenziate
+ * - Meme template matchato e renderizzato via MemeAPI/Imgflip
+ * - TL;DR in 30 secondi (3 bullet points)
+ * - Analisi Critica approfondita
+ * - Takeaway pratico
+ * - Sondaggio per la community
+ * - Testo pronto per LinkedIn
  * Cambia lo status da 'pending' -> 'draft'.
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -21,7 +29,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, source_text, source_title, source_url, status")
+    .select("id, source_text, source_title, source_url, topic, status")
     .eq("id", id)
     .single();
 
@@ -33,8 +41,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   }
 
   try {
-    // Scarica il contenuto REALE dell'articolo (il source_text del feed e'
-    // spesso solo metadata, es. link HN). Fallback al source_text se fallisce.
+    // 1. Scarica il contenuto REALE dell'articolo se presente source_url
     let articleText = post.source_text;
     let enriched = false;
     if (post.source_url) {
@@ -45,33 +52,62 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       }
     }
 
-    const generated = await generateLinkedInPost({
-      sourceText: articleText,
+    // 2. Fetch templates Imgflip
+    const templates = await listImgflipTemplates();
+
+    // 3. Generazione unificata con Gemini Content Engine
+    const { output, pollOptions } = await generateCompleteBlogPost({
       sourceTitle: post.source_title,
       sourceUrl: post.source_url,
+      sourceText: articleText,
+      topic: post.topic,
+      availableTemplates: templates,
     });
 
-    // Persisti il testo arricchito cosi' anche la generazione immagine/meme
-    // (che legge source_text) usa il contenuto reale, non i metadata del feed.
-    const update: {
-      generated_post: string;
-      status: "draft";
-      is_read: boolean;
-      source_text?: string;
-    } = {
-      generated_post: generated,
-      status: "draft",
-      is_read: false, // nuovo draft = non letto -> badge in nav
-    };
-    if (enriched) update.source_text = articleText;
+    // 4. Render del meme via Imgflip/MemeAPI
+    const { url: memeUrl } = await captionImgflipMeme({
+      templateId: output.meme.template_id,
+      texts: output.meme.box_texts,
+    });
 
-    const { error: updateError } = await supabase.from("posts").update(update).eq("id", id);
+    // 5. Aggiornamento completo del post in Supabase
+    const updatePayload = {
+      header_title: output.header.title,
+      header_subtitle: output.header.subtitle,
+      meme_template_id: output.meme.template_id,
+      meme_template_name: output.meme.template_name,
+      meme_box_texts: output.meme.box_texts,
+      meme_image_url: memeUrl,
+      tldr: output.tldr,
+      critical_analysis: output.critical_analysis,
+      takeaway: output.takeaway,
+      poll_question: output.poll.question,
+      poll_options: pollOptions,
+      generated_post: output.linkedin_post,
+      status: "draft" as const,
+      is_read: false,
+      ...(enriched ? { source_text: articleText } : {}),
+    };
+
+    const { error: updateError } = await supabase.from("posts").update(updatePayload).eq("id", id);
 
     if (updateError) {
       return NextResponse.json({ error: updateError.message }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, generated_post: generated });
+    return NextResponse.json({
+      ok: true,
+      data: {
+        id,
+        header: output.header,
+        meme: { ...output.meme, url: memeUrl },
+        tldr: output.tldr,
+        critical_analysis: output.critical_analysis,
+        takeaway: output.takeaway,
+        poll: { question: output.poll.question, options: pollOptions },
+        linkedin_post: output.linkedin_post,
+      },
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : String(err) },

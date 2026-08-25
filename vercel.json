@@ -3,7 +3,7 @@
   "regions": ["fra1"],
   "crons": [
     {
-      "path": "/api/cron/fetch-rss",
+      "path": "/api/cron/daily-pipeline",
       "schedule": "0 7 * * *"
     }
   ]

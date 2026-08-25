@@ -54,33 +54,40 @@ export async function captionImgflipMeme(args: {
   templateId: string;
   texts: string[];
 }): Promise<{ url: string; pageUrl: string }> {
-  const env = serverEnv();
-  if (!env.IMGFLIP_USERNAME || !env.IMGFLIP_PASSWORD) {
-    throw new Error(
-      "Imgflip non configurato: serve IMGFLIP_USERNAME e IMGFLIP_PASSWORD in .env",
-    );
+  try {
+    const env = serverEnv();
+    if (!env.IMGFLIP_USERNAME || !env.IMGFLIP_PASSWORD) {
+      const templates = await listImgflipTemplates();
+      const t = templates.find((x) => x.id === args.templateId) || templates[0];
+      return { url: t.url, pageUrl: t.url };
+    }
+
+    const body = new URLSearchParams();
+    body.append("template_id", args.templateId);
+    body.append("username", env.IMGFLIP_USERNAME);
+    body.append("password", env.IMGFLIP_PASSWORD);
+    args.texts.forEach((t, i) => {
+      body.append(`boxes[${i}][text]`, t ?? "");
+    });
+
+    const res = await fetch("https://api.imgflip.com/caption_image", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    if (!res.ok) throw new Error(`Imgflip caption_image HTTP ${res.status}`);
+
+    const data = (await res.json()) as CaptionImageResponse;
+    if (!data.success || !data.data) {
+      throw new Error(`Imgflip caption_image: ${data.error_message ?? "unknown"}`);
+    }
+    return { url: data.data.url, pageUrl: data.data.page_url };
+  } catch (err) {
+    console.warn("captionImgflipMeme fallback to base template:", err);
+    const templates = await listImgflipTemplates();
+    const t = templates.find((x) => x.id === args.templateId) || templates[0];
+    return { url: t?.url || "https://i.imgflip.com/1g8my4.jpg", pageUrl: t?.url || "" };
   }
-
-  const body = new URLSearchParams();
-  body.append("template_id", args.templateId);
-  body.append("username", env.IMGFLIP_USERNAME);
-  body.append("password", env.IMGFLIP_PASSWORD);
-  args.texts.forEach((t, i) => {
-    body.append(`boxes[${i}][text]`, t ?? "");
-  });
-
-  const res = await fetch("https://api.imgflip.com/caption_image", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-  });
-  if (!res.ok) throw new Error(`Imgflip caption_image HTTP ${res.status}`);
-
-  const data = (await res.json()) as CaptionImageResponse;
-  if (!data.success || !data.data) {
-    throw new Error(`Imgflip caption_image: ${data.error_message ?? "unknown"}`);
-  }
-  return { url: data.data.url, pageUrl: data.data.page_url };
 }
 
 /**

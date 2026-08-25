@@ -13,7 +13,7 @@ export default async function DraftsPage() {
       <header>
         <h1 className="text-2xl font-semibold">Draft</h1>
         <p className="mt-1 text-sm text-muted">
-          Post in lavorazione. Rifinisci testo e visual, poi pubblica.
+          Post in lavorazione. Rifinisci testo, meme, TL;DR e analisi, poi pubblica.
         </p>
       </header>
 
@@ -27,7 +27,7 @@ async function Loaded() {
   const { data: posts, error } = await supabase
     .from("posts")
     .select(
-      "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post, is_favorite, is_read, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url",
+      "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post, is_favorite, is_read, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url, tldr, critical_analysis, takeaway, poll_question",
     )
     .eq("status", "draft")
     .order("created_at", { ascending: false })
@@ -62,6 +62,10 @@ async function Loaded() {
     generated_post: p.generated_post,
     is_favorite: p.is_favorite,
     is_read: p.is_read,
+    tldr: p.tldr as string[] | null,
+    critical_analysis: p.critical_analysis,
+    takeaway: p.takeaway,
+    poll_question: p.poll_question,
     image: {
       header_title: p.header_title,
       header_subtitle: p.header_subtitle,

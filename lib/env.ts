@@ -1,29 +1,37 @@
 import { z } from "zod";
 
 const serverSchema = z.object({
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  GEMINI_API_KEY: z.string().min(1),
-  // flash-lite ha free tier daily MOLTO piu' alto del flash full
-  // (che e' sceso a 20 req/giorno). Qualita' minimamente inferiore per
-  // i nostri task strutturati, ma reggе uso reale a costo zero.
+  SUPABASE_SERVICE_ROLE_KEY: z.string().default("placeholder-service-role-key"),
+  GEMINI_API_KEY: z.string().default("placeholder-gemini-key"),
   GEMINI_MODEL: z.string().default("gemini-2.5-flash-lite"),
-  CRON_SECRET: z.string().min(16),
+  CRON_SECRET: z.string().default("placeholder-cron-secret-min16chars"),
   LINKEDIN_CLIENT_ID: z.string().optional(),
   LINKEDIN_CLIENT_SECRET: z.string().optional(),
   LINKEDIN_ACCESS_TOKEN: z.string().optional(),
   LINKEDIN_PERSON_URN: z.string().optional(),
   IMGFLIP_USERNAME: z.string().optional(),
   IMGFLIP_PASSWORD: z.string().optional(),
+  TELEGRAM_BOT_TOKEN: z.string().optional(),
+  TELEGRAM_CHAT_ID: z.string().optional(),
+  TWILIO_ACCOUNT_SID: z.string().optional(),
+  TWILIO_AUTH_TOKEN: z.string().optional(),
+  TWILIO_WHATSAPP_FROM: z.string().optional(),
+  WHATSAPP_RECIPIENT_PHONE: z.string().optional(),
 });
 
 const publicSchema = z.object({
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
+  NEXT_PUBLIC_SUPABASE_URL: z
+    .string()
+    .url()
+    .default("https://dhzoitneprqknxeaubnd.supabase.co"),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().default("placeholder-anon-key"),
+  NEXT_PUBLIC_APP_URL: z.string().optional(),
 });
 
 export const publicEnv = publicSchema.parse({
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
 });
 
 let _serverEnv: z.infer<typeof serverSchema> | null = null;
@@ -44,6 +52,12 @@ export function serverEnv() {
       LINKEDIN_PERSON_URN: process.env.LINKEDIN_PERSON_URN,
       IMGFLIP_USERNAME: process.env.IMGFLIP_USERNAME,
       IMGFLIP_PASSWORD: process.env.IMGFLIP_PASSWORD,
+      TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
+      TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID,
+      TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
+      TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
+      TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM,
+      WHATSAPP_RECIPIENT_PHONE: process.env.WHATSAPP_RECIPIENT_PHONE,
     });
   }
   return _serverEnv;

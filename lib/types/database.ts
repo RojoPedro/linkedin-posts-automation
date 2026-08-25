@@ -1,11 +1,21 @@
-// Tipi DB minimi, scritti a mano per ora.
-// In futuro generabili con: `supabase gen types typescript --linked > lib/types/database.ts`
-//
-// NOTA: usiamo `type` invece di `interface` perche' Supabase richiede che ogni
-// Row estenda Record<string, unknown>, e le interface in TS NON soddisfano
-// quel vincolo (gli alias type si').
-
+// Tipi DB per Outlinked v2
 export type PostStatus = "pending" | "draft" | "published" | "archived";
+
+export type PollOption = {
+  id: number;
+  label: string;
+  votes: number;
+};
+
+export type SponsoredCard = {
+  sponsor_name: string;
+  badge?: string;
+  title: string;
+  description: string;
+  cta_text: string;
+  cta_url: string;
+  logo_url?: string;
+};
 
 type SourcesRow = {
   id: string;
@@ -42,6 +52,13 @@ type PostsRow = {
   meme_template_name: string | null;
   meme_box_texts: string[] | null;
   meme_image_url: string | null;
+  // Outlinked v2: Contenuto a 2 livelli + Engagement + Ads
+  tldr: string[] | null;
+  critical_analysis: string | null;
+  takeaway: string | null;
+  poll_question: string | null;
+  poll_options: PollOption[] | null;
+  sponsored_card: SponsoredCard | null;
 };
 
 type LinkedinAuthRow = {
@@ -55,8 +72,23 @@ type LinkedinAuthRow = {
   updated_at: string;
 };
 
+type NewsletterSubscribersRow = {
+  id: string;
+  created_at: string;
+  email: string;
+  active: boolean;
+  source: string | null;
+};
+
+type PostVotesRow = {
+  id: string;
+  created_at: string;
+  post_id: string;
+  option_id: number;
+  ip_hash: string;
+};
+
 // Colonne nullable nel DB sono sempre opzionali in Insert (se omesse -> null).
-// Le `DefaultKeys` sono colonne con default (id, timestamps, ecc.).
 type NullableKeys<T> = { [K in keyof T]: null extends T[K] ? K : never }[keyof T];
 type WithDefaults<T, DefaultKeys extends keyof T> = Omit<
   T,
@@ -86,6 +118,18 @@ export type Database = {
         Row: LinkedinAuthRow;
         Insert: WithDefaults<LinkedinAuthRow, "id" | "updated_at">;
         Update: Partial<LinkedinAuthRow>;
+        Relationships: [];
+      };
+      newsletter_subscribers: {
+        Row: NewsletterSubscribersRow;
+        Insert: WithDefaults<NewsletterSubscribersRow, "id" | "created_at" | "active">;
+        Update: Partial<NewsletterSubscribersRow>;
+        Relationships: [];
+      };
+      post_votes: {
+        Row: PostVotesRow;
+        Insert: WithDefaults<PostVotesRow, "id" | "created_at">;
+        Update: Partial<PostVotesRow>;
         Relationships: [];
       };
     };

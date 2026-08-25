@@ -18,6 +18,10 @@ export interface DraftPost {
   is_favorite: boolean;
   is_read: boolean;
   image: ImageData;
+  tldr?: string[] | null;
+  critical_analysis?: string | null;
+  takeaway?: string | null;
+  poll_question?: string | null;
 }
 
 type BusyAction = "generate" | "publish" | "delete" | "save" | null;
@@ -243,15 +247,50 @@ export function DraftRow({ post }: { post: DraftPost }) {
           {/* Sezione VISUAL: header sx + meme dx, stacked al publish */}
           <ImageSection postId={post.id} initial={post.image} />
 
-          {/* Sezione TESTO (uncontrolled per undo nativo) */}
-          <textarea
-            ref={textRef}
-            defaultValue={post.generated_post ?? ""}
-            onChange={onTextInput}
-            placeholder={post.status === "pending" ? "Genera il draft per popolare questo campo" : ""}
-            rows={10}
-            className="w-full resize-y rounded-lg border border-border bg-background p-3 font-mono text-sm"
-          />
+          {/* Sezione Outlinked v2: TL;DR & Analisi Critica */}
+          {post.tldr && post.tldr.length > 0 && (
+            <div className="rounded-lg border border-border/80 bg-muted/10 p-3.5 text-xs">
+              <span className="font-semibold text-accent uppercase tracking-wider text-[10px]">
+                ⚡ TL;DR Generato
+              </span>
+              <ul className="mt-1.5 list-disc list-inside space-y-1 text-slate-300">
+                {post.tldr.map((pt, i) => (
+                  <li key={i}>{pt}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {post.critical_analysis && (
+            <div className="rounded-lg border border-border/80 bg-muted/10 p-3.5 text-xs space-y-2">
+              <span className="font-semibold text-accent uppercase tracking-wider text-[10px]">
+                🎯 Analisi Critica & Takeaway
+              </span>
+              <p className="text-slate-300 leading-relaxed line-clamp-4">
+                {post.critical_analysis}
+              </p>
+              {post.takeaway && (
+                <p className="font-medium text-slate-200 border-t border-border/60 pt-1.5">
+                  <strong>Takeaway:</strong> {post.takeaway}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Sezione TESTO LinkedIn (uncontrolled per undo nativo) */}
+          <div className="space-y-1">
+            <span className="text-[11px] font-semibold text-muted uppercase tracking-wider">
+              Testo per LinkedIn
+            </span>
+            <textarea
+              ref={textRef}
+              defaultValue={post.generated_post ?? ""}
+              onChange={onTextInput}
+              placeholder={post.status === "pending" ? "Genera il draft per popolare questo campo" : ""}
+              rows={8}
+              className="w-full resize-y rounded-lg border border-border bg-background p-3 font-mono text-sm"
+            />
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-muted">
               {charCount} caratteri{dirty && !justSaved ? " · non salvato" : ""}
