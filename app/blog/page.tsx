@@ -34,11 +34,17 @@ export default async function BlogIndexPage({
           <span className="tracking-wide">EDIZIONE QUOTIDIANA</span>
         </div>
 
-        {/* H1 con il marker highlight blu organico sulla parola 'Meme' */}
+        {/* H1 con il marker highlight handcrafted organico sulla parola 'Meme' */}
         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
           Cultura Formato{" "}
-          <span className="inline-block -rotate-1 rounded-xl bg-gradient-to-r from-[#1c79c4] to-[#2563eb] px-3 py-0.5 text-white shadow-lg shadow-[#1c79c4]/30">
-            Meme
+          <span className="relative inline-block mx-1">
+            <span className="relative z-10 font-serif italic font-bold tracking-tight px-3.5 py-0.5 text-white">
+              Meme
+            </span>
+            <span
+              className="absolute inset-0 -rotate-2 rounded-[255px_15px_225px_15px/15px_225px_15px_255px] bg-gradient-to-r from-[#1c79c4] via-[#2563eb] to-[#1d4ed8] shadow-lg shadow-[#1c79c4]/30"
+              aria-hidden="true"
+            />
           </span>
         </h1>
 
