@@ -52,12 +52,16 @@ export async function POST(req: Request) {
       console.warn("LinkedIn publish notice:", e);
     }
 
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://pedrorojo.com");
+
     await answerCallback(botToken, queryId, "✅ Post pubblicato con successo su Outlinked!");
     await editMessage(
       botToken,
       chatId,
       messageId,
-      `✅ *POST PUBBLICATO SUL BLOG OUTLINKED*\n\nData pubblicazione: ${new Date().toLocaleDateString("it-IT")}\nID Post: \`${postId}\``,
+      `✅ *POST PUBBLICATO SU OUTLINKED*\n\n📅 Data: ${new Date().toLocaleDateString("it-IT")}\n🔗 [Leggi online](${appUrl}/blog/${postId})`,
     );
   } else if (action === "rej") {
     await supabase.from("posts").update({ status: "archived" }).eq("id", postId);

@@ -25,7 +25,7 @@ const publicSchema = z.object({
     .url()
     .default("https://dhzoitneprqknxeaubnd.supabase.co"),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().default("placeholder-anon-key"),
-  NEXT_PUBLIC_APP_URL: z.string().optional(),
+  NEXT_PUBLIC_APP_URL: z.string().default("https://pedrorojo.com"),
 });
 
 export const publicEnv = publicSchema.parse({

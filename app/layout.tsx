@@ -7,8 +7,22 @@ import { createServiceClient } from "@/lib/supabase/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Outlinked",
-  description: "Newsletter -> AI draft -> LinkedIn pipeline",
+  metadataBase: new URL("https://pedrorojo.com"),
+  title: {
+    default: "Outlinked | Blog & Pillole di Pedro Rojo",
+    template: "%s | Outlinked",
+  },
+  description:
+    "Pillole critiche, analisi razionali, meme e approfondimenti su Finanza Personale, Tech & AI e Crescita.",
+  openGraph: {
+    title: "Outlinked | Blog di Pedro Rojo",
+    description:
+      "Pillole critiche, meme e approfondimenti su Finanza, Tech & AI e Crescita.",
+    url: "https://pedrorojo.com",
+    siteName: "Outlinked",
+    locale: "it_IT",
+    type: "website",
+  },
 };
 
 async function unreadCounts(authed: boolean): Promise<{ ideas: number; drafts: number }> {

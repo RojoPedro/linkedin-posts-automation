@@ -32,7 +32,7 @@ export async function sendTelegramApprovalNotification(
 
   const appUrl =
     process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://outlinked.vercel.app";
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://pedrorojo.com");
 
   const editUrl = `${appUrl}/drafts?id=${args.postId}`;
 
