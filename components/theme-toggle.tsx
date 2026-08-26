@@ -1,60 +1,72 @@
 "use client";
 
-import { useTheme, Theme } from "@/components/theme-provider";
+import { useTheme } from "@/components/theme-provider";
 import { useEffect, useState } from "react";
 
 export function ThemeToggle() {
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(false);
-    const timer = setTimeout(() => setMounted(true), 10);
-    return () => clearTimeout(timer);
+    setMounted(true);
   }, []);
 
   if (!mounted) {
     return (
-      <div className="h-8 w-8 rounded-lg border border-border/60 bg-card/40 opacity-0" />
+      <div className="h-8 w-8 rounded-lg border border-border/40 bg-card/20 opacity-0" />
     );
   }
 
-  const cycleTheme = () => {
-    if (theme === "system") {
-      setTheme("light");
-    } else if (theme === "light") {
-      setTheme("dark");
-    } else {
-      setTheme("system");
-    }
-  };
-
-  const getLabel = () => {
-    if (theme === "system") return `Tema: Sistema (${resolvedTheme === "dark" ? "Scuro" : "Chiaro"})`;
-    if (theme === "dark") return "Tema: Scuro";
-    return "Tema: Chiaro";
-  };
+  const isDark = resolvedTheme === "dark";
+  const title = isDark ? "Passa al tema chiaro" : "Passa al tema scuro";
 
   return (
     <button
       type="button"
-      onClick={cycleTheme}
-      title={getLabel()}
-      aria-label={getLabel()}
-      className="group relative flex h-8 items-center gap-1.5 rounded-lg border border-border/80 bg-card/60 px-2.5 text-xs font-medium text-muted hover:border-border hover:bg-card hover:text-foreground transition-all active:scale-95 shadow-sm"
+      onClick={toggleTheme}
+      title={title}
+      aria-label={title}
+      className="group relative flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-all duration-200 hover:border-accent hover:bg-card-subtle hover:text-accent active:scale-95 shadow-sm"
     >
-      {/* Icona reattiva */}
-      {theme === "system" ? (
-        <span className="text-xs">💻</span>
-      ) : resolvedTheme === "dark" ? (
-        <span className="text-xs text-amber-300">🌙</span>
+      {isDark ? (
+        /* Sole dorato per passare al tema chiaro */
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-4 w-4 text-amber-400 fill-amber-400/20 transition-transform duration-300 group-hover:rotate-45 group-hover:scale-110"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2" />
+          <path d="M12 20v2" />
+          <path d="m4.93 4.93 1.41 1.41" />
+          <path d="m17.66 17.66 1.41 1.41" />
+          <path d="M2 12h2" />
+          <path d="M20 12h2" />
+          <path d="m6.34 17.66-1.41 1.41" />
+          <path d="m19.07 4.93-1.41 1.41" />
+        </svg>
       ) : (
-        <span className="text-xs text-amber-500">☀️</span>
+        /* Luna per passare al tema scuro */
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-4 w-4 text-indigo-600 fill-indigo-600/15 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
       )}
-
-      <span className="text-[11px] font-medium tracking-tight">
-        {theme === "system" ? "Auto" : theme === "dark" ? "Scuro" : "Chiaro"}
-      </span>
     </button>
   );
 }

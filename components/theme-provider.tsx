@@ -2,17 +2,19 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-export type Theme = "system" | "light" | "dark";
+export type Theme = "light" | "dark";
 
 interface ThemeContextType {
-  theme: Theme;
+  theme: Theme | null;
   resolvedTheme: "light" | "dark";
+  toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "system",
+  theme: null,
   resolvedTheme: "dark",
+  toggleTheme: () => {},
   setTheme: () => {},
 });
 
@@ -21,14 +23,14 @@ export function useTheme() {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("system");
+  const [theme, setThemeState] = useState<Theme | null>(null);
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem("outlinked_theme") as Theme | null;
-      if (stored && ["system", "light", "dark"].includes(stored)) {
+      if (stored && ["light", "dark"].includes(stored)) {
         setThemeState(stored);
       }
     } catch {
@@ -42,13 +44,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     function applyTheme() {
       const isSystemDark = mediaQuery.matches;
-      let effectiveTheme: "light" | "dark" = "dark";
-
-      if (theme === "system") {
-        effectiveTheme = isSystemDark ? "dark" : "light";
-      } else {
-        effectiveTheme = theme;
-      }
+      const effectiveTheme: "light" | "dark" = theme ? theme : isSystemDark ? "dark" : "light";
 
       setResolvedTheme(effectiveTheme);
 
@@ -65,7 +61,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyTheme();
 
     const listener = () => {
-      if (theme === "system") {
+      // Se l'utente non ha impostato un override manuale, segui il cambio di sistema
+      if (!theme) {
         applyTheme();
       }
     };
@@ -83,8 +80,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const toggleTheme = () => {
+    const nextTheme: Theme = resolvedTheme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+  };
+
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme: mounted ? resolvedTheme : "dark", setTheme }}>
+    <ThemeContext.Provider value={{ theme, resolvedTheme: mounted ? resolvedTheme : "dark", toggleTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );
