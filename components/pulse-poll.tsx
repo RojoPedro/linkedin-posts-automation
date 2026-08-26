@@ -77,7 +77,7 @@ export function PulsePoll({
   };
 
   return (
-    <div className="my-8 rounded-xl border border-border bg-card p-5 shadow-md dark:shadow-lg">
+    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted mb-3">
         <span className="flex h-2 w-2 rounded-full animate-pulse" style={{ backgroundColor: accent }} />
         <span>Sondaggio della Community</span>

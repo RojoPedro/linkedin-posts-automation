@@ -41,7 +41,7 @@ export function NewsletterSignup({ topic = "tech" }: { topic?: string }) {
   };
 
   return (
-    <div className="my-10 rounded-2xl border border-border bg-card p-6 text-center shadow-lg dark:shadow-xl sm:p-8">
+    <div className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm sm:p-8">
       <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-lg mb-3">
         ✉️
       </div>

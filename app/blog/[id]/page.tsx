@@ -6,6 +6,7 @@ import { TopicBadge } from "@/components/topic-badge";
 import { HighlightedText, stripHighlights } from "@/components/highlighted-text";
 import { TldrCard } from "@/components/tldr-card";
 import { CriticalAnalysis } from "@/components/critical-analysis";
+import { LegacyPostContent } from "@/components/legacy-post-content";
 import { PulsePoll } from "@/components/pulse-poll";
 import { NewsletterSignup } from "@/components/newsletter-signup";
 import { ReadingProgressBar } from "@/components/reading-progress-bar";
@@ -53,44 +54,60 @@ export default async function BlogPostPage({
     <>
       <ReadingProgressBar topic={post.topic} />
 
-      <article className="mx-auto flex max-w-2xl flex-col gap-6">
-        <Link href="/blog" title="Torna all'indice con tutti i post" className="text-xs text-muted hover:text-foreground">
-          ← Tutti i post
-        </Link>
+      <article className="mx-auto flex max-w-2xl flex-col space-y-6 sm:space-y-8">
+        {/* Breadcrumb & Navigation */}
+        <div>
+          <Link
+            href="/blog"
+            title="Torna all'indice con tutti i post"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-foreground"
+          >
+            ← Torna a tutti i post
+          </Link>
+        </div>
 
-        <header className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
+        {/* Header Articolo */}
+        <header className="space-y-3.5 border-b border-border pb-6">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted">
             <TopicBadge topic={post.topic} />
-            <span className="text-xs text-muted">
+            <span className="text-border">•</span>
+            <span>
               {post.published_at
                 ? new Date(post.published_at).toLocaleDateString("it-IT", {
                     day: "numeric",
                     month: "long",
                     year: "numeric",
                   })
-                : ""}
+                : "Edizione recente"}
             </span>
-            <span className="text-muted-foreground/40">•</span>
-            <span className="text-xs text-muted font-medium">⏱️ {readingTime}</span>
+            <span className="text-border">•</span>
+            <span className="font-medium">⏱️ {readingTime}</span>
           </div>
 
           {post.header_title && (
-            <h1 className="text-2xl font-semibold leading-tight sm:text-3xl text-foreground">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground leading-[1.25]">
               <HighlightedText text={post.header_title} topic={post.topic} />
             </h1>
           )}
+
           {post.header_subtitle && (
-            <p className="text-base text-muted">{post.header_subtitle}</p>
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed font-normal">
+              {post.header_subtitle}
+            </p>
           )}
+
+          <div className="flex items-center gap-2 pt-1 text-xs text-muted">
+            <span>Curato da <strong>Pedro Rojo</strong> per Outlinked</span>
+          </div>
         </header>
 
-        {/* Featured Meme Card */}
-        <div className="overflow-hidden rounded-xl border border-border bg-card p-4 shadow-md dark:shadow-lg">
+        {/* Featured Meme Card - Calibrato e bilanciato */}
+        <div className="overflow-hidden rounded-2xl border border-border bg-card p-3 sm:p-4 shadow-sm">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={post.meme_image_url}
             alt={stripHighlights(post.header_title ?? post.source_title ?? "meme")}
-            className="mx-auto max-h-[70vh] w-auto rounded object-contain"
+            className="mx-auto max-h-[440px] w-auto rounded-xl object-contain shadow-sm"
           />
           {post.meme_template_name && (
             <p className="mt-2.5 text-center text-[11px] text-muted font-mono">
@@ -113,55 +130,60 @@ export default async function BlogPostPage({
             sponsor={post.sponsored_card}
           />
         ) : post.generated_post ? (
-          <div className="whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">
-            {post.generated_post}
-          </div>
+          <LegacyPostContent
+            rawText={post.generated_post}
+            topic={post.topic}
+            sponsor={post.sponsored_card}
+          />
         ) : null}
 
-        {/* Quick Share Action Bar */}
-        <ShareBar
-          title={post.header_title ?? post.source_title ?? "Outlinked"}
-          topic={post.topic}
-        />
+        {/* Hub Interattivo: Condivisione, Sondaggio e Newsletter */}
+        <div className="space-y-6 pt-6 border-t border-border">
+          <ShareBar
+            title={post.header_title ?? post.source_title ?? "Outlinked"}
+            topic={post.topic}
+          />
 
-        {/* Interactive Pulse Poll */}
-        <PulsePoll
-          postId={post.id}
-          question={post.poll_question}
-          initialOptions={post.poll_options}
-          topic={post.topic}
-        />
+          <PulsePoll
+            postId={post.id}
+            question={post.poll_question}
+            initialOptions={post.poll_options}
+            topic={post.topic}
+          />
 
-        {/* Box Iscrizione Newsletter */}
-        <NewsletterSignup topic={post.topic} />
+          <NewsletterSignup topic={post.topic} />
+        </div>
 
         {/* Sezione Post Correlati */}
         <RelatedPosts posts={related} topic={post.topic} />
 
         {/* Footer link sociali & fonte */}
-        <footer className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border/80 pt-4 text-sm">
-          {post.linkedin_post_id && (
-            <a
-              href={`https://www.linkedin.com/feed/update/${post.linkedin_post_id}/`}
-              title="Apri e partecipa alla discussione ufficiale su LinkedIn"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent hover:underline font-medium"
-            >
-              Vedi discussione su LinkedIn →
-            </a>
-          )}
-          {post.source_url && (
-            <a
-              href={post.source_url}
-              title="Apri l'articolo originale della fonte esterna"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-muted hover:text-foreground hover:underline"
-            >
-              Fonte originale →
-            </a>
-          )}
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted">
+          <div className="flex flex-wrap gap-4">
+            {post.linkedin_post_id && (
+              <a
+                href={`https://www.linkedin.com/feed/update/${post.linkedin_post_id}/`}
+                title="Apri e partecipa alla discussione ufficiale su LinkedIn"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent hover:underline font-semibold"
+              >
+                Discussione su LinkedIn →
+              </a>
+            )}
+            {post.source_url && (
+              <a
+                href={post.source_url}
+                title="Apri l'articolo originale della fonte esterna"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted hover:text-foreground hover:underline"
+              >
+                Fonte originale →
+              </a>
+            )}
+          </div>
+          <span className="text-[11px] text-muted">Outlinked Daily Digest</span>
         </footer>
       </article>
     </>

@@ -52,7 +52,7 @@ export function NativeSponsorCard({
     : buildAmazonAffiliateUrl(data.title, topic);
 
   return (
-    <aside className="my-8 rounded-xl border border-border bg-card p-5 shadow-md dark:shadow-lg transition hover:border-accent/40">
+    <aside className="my-6 rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm transition hover:border-accent/40">
       <div className="flex items-center justify-between gap-2 mb-2">
         <span className="text-xs font-medium text-muted">
           {data.sponsor_name}
