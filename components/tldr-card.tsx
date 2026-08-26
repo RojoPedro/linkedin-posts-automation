@@ -11,21 +11,21 @@ export function TldrCard({ tldr, topic = "tech" }: TldrCardProps) {
 
   return (
     <div
-      className="relative overflow-hidden rounded-xl border border-border/80 bg-[#161c28]/90 p-5 shadow-lg backdrop-blur-sm transition-all"
+      className="relative overflow-hidden rounded-xl border border-border bg-card p-5 shadow-md dark:shadow-lg transition-all"
       style={{
         borderLeftWidth: "4px",
         borderLeftColor: accent,
       }}
     >
       <div className="flex items-center gap-2 mb-3">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full text-xs" style={{ backgroundColor: `${accent}25`, color: accent }}>
+        <span className="flex h-5 w-5 items-center justify-center rounded-full text-xs" style={{ backgroundColor: `${accent}20`, color: accent }}>
           ⚡
         </span>
-        <h3 className="text-sm font-semibold tracking-wide uppercase text-foreground/90">
+        <h3 className="text-sm font-semibold tracking-wide uppercase text-foreground">
           TL;DR in 30 Secondi
         </h3>
       </div>
-      <ul className="space-y-2.5 text-[14px] leading-relaxed text-slate-300">
+      <ul className="space-y-2.5 text-[14px] leading-relaxed text-muted-foreground">
         {tldr.map((point, index) => (
           <li key={index} className="flex items-start gap-2.5">
             <span

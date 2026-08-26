@@ -4,6 +4,8 @@ import { withGeminiRetry } from "@/lib/llm/retry";
 import type { ImgflipTemplate } from "@/lib/image/imgflip";
 import type { PollOption, SponsoredCard } from "@/lib/types/database";
 
+import { buildAmazonAffiliateUrl } from "@/lib/affiliate/amazon";
+
 export interface CompleteBlogPostOutput {
   header: {
     title: string; // con [[parole]] per evidenziare
@@ -27,7 +29,7 @@ export interface CompleteBlogPostOutput {
     sponsor_name: string; // es: "Lettura Consigliata", "Tech Pick", "Finanza Pratica"
     title: string; // es: "Libro: 'Chip War: La guerra del silicio' di Chris Miller"
     description: string; // 1-2 frasi del perché è il perfetto approfondimento per questo articolo
-    search_keywords: string; // parole chiave per la ricerca esatta su Amazon (es: "Chip War Chris Miller libro italiano")
+    search_keywords: string; // parole chiave pulite per la ricerca esatta su Amazon (es: "Chip War Chris Miller libro italiano")
   };
   linkedin_post: string; // Testo pronto per LinkedIn (senza markdown)
 }
@@ -70,11 +72,12 @@ STRUTTURA DELL'OUTPUT RICHIESTO:
    - option_2: Seconda opzione con emoji (es: "👎 Solo Fumo / Illusione").
 
 7. RACCOMANDAZIONE AMAZON IPER-CONTESTUALE (recommendation):
-   - Scegli un libro, saggio o dispositivo/gadget reale su Amazon.it STRETTAMENTE CORRELATO a questo articolo.
+   - Scegli un libro, saggio classico/bestseller o dispositivo/gadget reale su Amazon.it STRETTAMENTE CORRELATO a questo articolo.
+   - CONSIGLIA SOLO prodotti o libri realmente esistenti, best seller e pubblicati in italiano su Amazon.it (es. "La psicologia dei soldi" di Morgan Housel, "L'investitore intelligente" di Benjamin Graham, "Atomic Habits" di James Clear, "Deep Work" di Cal Newport, "Chip War" di Chris Miller, "Il cigno nero" di Taleb, "Kindle Paperwhite", "YubiKey", ecc.).
    - sponsor_name: "Lettura Consigliata", "Tech Pick", o "Approfondimento"
-   - title: Nome del libro o prodotto + autore (es. "Libro: 'L'investitore intelligente' di Benjamin Graham")
+   - title: Nome del libro o prodotto + autore (es. "Libro: 'La psicologia dei soldi' di Morgan Housel")
    - description: 1-2 frasi che spiegano perché chi legge questo articolo dovrebbe leggerlo/acquistarlo.
-   - search_keywords: Query di ricerca precisa per Amazon.it (es. "Investitore intelligente Benjamin Graham libro")
+   - search_keywords: REGOLA FERREA: scrivi da 2 a 4 parole chiave pulite in italiano senza NESSUNA virgoletta, due punti o punteggiatura (es: "Psicologia dei soldi Morgan Housel libro" oppure "Atomic Habits James Clear libro" oppure "Kindle Paperwhite Amazon").
 
 8. POST LINKEDIN (linkedin_post):
    - Testo piano (ZERO markdown: niente ** **, niente #, niente elenchi puntati con trattini).
@@ -99,7 +102,6 @@ Restituisci ESCLUSIVAMENTE un JSON valido (senza markdown o backtick intorno) co
   "linkedin_post": "..."
 }`;
 
-const AMAZON_AFFILIATE_TAG = "outlinked02-21";
 const MAX_SOURCE_CHARS = 7000;
 
 export async function generateCompleteBlogPost(args: {
@@ -178,11 +180,10 @@ export async function generateCompleteBlogPost(args: {
     { id: 2, label: parsed.poll?.option_2 || "👎 Non d'accordo", votes: 0 },
   ];
 
-  // Costruisci la card di affiliazione Amazon iper-contestuale con il tag outlinked02-21
+  // Costruisci la card di affiliazione Amazon iper-contestuale con query sanificata e garantita
   const rec = parsed.recommendation;
   const searchKeywords = rec?.search_keywords || rec?.title || `${args.topic} saggio`;
-  const encodedQuery = encodeURIComponent(searchKeywords.trim());
-  const amazonSearchUrl = `https://www.amazon.it/s?k=${encodedQuery}&tag=${AMAZON_AFFILIATE_TAG}`;
+  const amazonSearchUrl = buildAmazonAffiliateUrl(searchKeywords, args.topic);
 
   const sponsoredCard: SponsoredCard = {
     sponsor_name: rec?.sponsor_name || "Consigliato",

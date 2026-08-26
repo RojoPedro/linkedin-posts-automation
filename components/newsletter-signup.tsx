@@ -41,7 +41,7 @@ export function NewsletterSignup({ topic = "tech" }: { topic?: string }) {
   };
 
   return (
-    <div className="my-10 rounded-2xl border border-border/80 bg-gradient-to-b from-[#161c28] to-[#0f141f] p-6 text-center shadow-xl sm:p-8">
+    <div className="my-10 rounded-2xl border border-border bg-card p-6 text-center shadow-lg dark:shadow-xl sm:p-8">
       <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-lg mb-3">
         ✉️
       </div>
@@ -53,7 +53,7 @@ export function NewsletterSignup({ topic = "tech" }: { topic?: string }) {
       </p>
 
       {success ? (
-        <div className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-300 font-medium">
+        <div className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-600 dark:text-emerald-300 font-medium">
           📩 <strong>Ti abbiamo inviato un'email di conferma!</strong><br />
           Controlla la tua casella di posta e clicca sul link per attivare l'iscrizione.
         </div>
@@ -77,7 +77,7 @@ export function NewsletterSignup({ topic = "tech" }: { topic?: string }) {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="La tua migliore email..."
             required
-            className="flex-1 rounded-lg border border-border bg-black/40 px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+            className="flex-1 rounded-lg border border-border bg-card-subtle px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
           />
           <button
             type="submit"

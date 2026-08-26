@@ -40,8 +40,8 @@ export function ShareBar({ title, topic = "tech" }: ShareBarProps) {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-[#161c28]/60 px-4 py-3 text-xs">
-      <span className="text-muted-foreground font-medium flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs shadow-sm">
+      <span className="text-muted font-medium flex items-center gap-1.5">
         <span>📢</span> Ti è piaciuto? Condividilo:
       </span>
 
@@ -49,11 +49,11 @@ export function ShareBar({ title, topic = "tech" }: ShareBarProps) {
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-surface px-2.5 py-1.5 font-medium text-foreground transition hover:border-slate-500 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card-subtle px-2.5 py-1.5 font-medium text-foreground transition hover:border-accent hover:text-accent"
         >
           {copied ? (
             <>
-              <span className="text-emerald-400">✓</span> Copiato!
+              <span className="text-emerald-500">✓</span> Copiato!
             </>
           ) : (
             <>
@@ -65,7 +65,7 @@ export function ShareBar({ title, topic = "tech" }: ShareBarProps) {
         <button
           type="button"
           onClick={handleWhatsApp}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-900/60 bg-emerald-950/40 px-2.5 py-1.5 font-medium text-emerald-300 transition hover:bg-emerald-900/60 hover:text-emerald-200"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 font-medium text-emerald-600 dark:text-emerald-300 transition hover:bg-emerald-500/20"
         >
           <span>💬</span> WhatsApp
         </button>
@@ -73,7 +73,7 @@ export function ShareBar({ title, topic = "tech" }: ShareBarProps) {
         <button
           type="button"
           onClick={handleLinkedIn}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-900/60 bg-blue-950/40 px-2.5 py-1.5 font-medium text-blue-300 transition hover:bg-blue-900/60 hover:text-blue-200"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/30 bg-blue-500/10 px-2.5 py-1.5 font-medium text-blue-600 dark:text-blue-300 transition hover:bg-blue-500/20"
         >
           <span>💼</span> LinkedIn
         </button>

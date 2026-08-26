@@ -37,7 +37,7 @@ export function CriticalAnalysis({
         </h2>
       </div>
 
-      <div className="space-y-4 text-[15px] leading-relaxed text-slate-300 sm:text-[16px]">
+      <div className="space-y-4 text-[15px] leading-relaxed text-muted-foreground sm:text-[16px]">
         {firstHalf.map((para, i) => (
           <p key={`first-${i}`} className="whitespace-pre-line">
             {para}
@@ -49,7 +49,7 @@ export function CriticalAnalysis({
       <NativeSponsorCard sponsor={sponsor} topic={topic} />
 
       {secondHalf.length > 0 && (
-        <div className="space-y-4 text-[15px] leading-relaxed text-slate-300 sm:text-[16px]">
+        <div className="space-y-4 text-[15px] leading-relaxed text-muted-foreground sm:text-[16px]">
           {secondHalf.map((para, i) => (
             <p key={`second-${i}`} className="whitespace-pre-line">
               {para}
@@ -59,12 +59,12 @@ export function CriticalAnalysis({
       )}
 
       {takeaway && (
-        <div className="mt-6 rounded-xl border border-border/60 bg-[#161c28]/60 p-4 sm:p-5">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+        <div className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5 shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
             <span style={{ color: accent }}>🎯</span>
             <span>Cosa significa per te</span>
           </div>
-          <p className="text-[14px] leading-relaxed text-slate-200 sm:text-[15px] font-medium">
+          <p className="text-[14px] leading-relaxed text-foreground sm:text-[15px] font-medium">
             {takeaway}
           </p>
         </div>

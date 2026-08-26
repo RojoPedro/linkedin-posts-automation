@@ -35,7 +35,7 @@ export default async function BlogIndexPage({
         </div>
 
         {/* H1 con il marker highlight handcrafted organico sulla parola 'Meme' */}
-        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
           Cultura Formato{" "}
           <span className="relative inline-block mx-1">
             <span className="relative z-10 font-serif italic font-bold tracking-tight px-3.5 py-0.5 text-white">
@@ -49,7 +49,7 @@ export default async function BlogIndexPage({
         </h1>
 
         {/* Sottotitolo centrato e calibrato */}
-        <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl mx-auto">
+        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-xl mx-auto">
           {all.length} post · La cultura digitale, la finanza e il tech spiegati in pillole critiche con dati reali, zero fuffa e un meme.
         </p>
 
@@ -69,7 +69,7 @@ export default async function BlogIndexPage({
       </header>
 
       {posts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center text-sm text-slate-400">
+        <div className="rounded-2xl border border-dashed border-border p-12 text-center text-sm text-muted">
           Ancora nessun post in questa categoria.
         </div>
       ) : (
@@ -85,11 +85,11 @@ export default async function BlogIndexPage({
                 key={p.id}
                 href={`/blog/${p.id}`}
                 title={`Leggi il post: ${title || "Dettaglio articolo"}`}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#161D2B]/90 to-[#0F1420]/90 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#1c79c4]/60 hover:shadow-2xl hover:shadow-[#1c79c4]/10 active:scale-[0.99]"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-md dark:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-xl hover:shadow-accent/10 active:scale-[0.99]"
               >
                 {/* Meme Container con angoli morbidi e padding arioso */}
                 <div className="p-3 pb-0">
-                  <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-[#090D14] border border-white/[0.04] p-3">
+                  <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-card-subtle border border-border/50 p-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={p.meme_image_url}
@@ -105,18 +105,18 @@ export default async function BlogIndexPage({
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <TopicBadge topic={p.topic} />
-                      <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                      <span className="text-[11px] font-mono tabular-nums text-muted">
                         ⏱️ {readingTime}
                       </span>
                     </div>
-                    <h2 className="line-clamp-2 text-[15px] font-bold leading-snug text-white group-hover:text-[#38bdf8] transition-colors">
+                    <h2 className="line-clamp-2 text-[15px] font-bold leading-snug text-foreground group-hover:text-accent transition-colors">
                       {title || "(senza titolo)"}
                     </h2>
                   </div>
 
                   {firstTldr && (
-                    <div className="border-t border-white/[0.06] pt-3 mt-1">
-                      <p className="line-clamp-2 text-xs text-slate-300 leading-relaxed flex items-baseline gap-1.5">
+                    <div className="border-t border-border/60 pt-3 mt-1">
+                      <p className="line-clamp-2 text-xs text-muted-foreground leading-relaxed flex items-baseline gap-1.5">
                         <span className="font-mono font-bold text-xs shrink-0" style={{ color: accent }}>01.</span>
                         <span>{firstTldr}</span>
                       </p>
@@ -154,8 +154,8 @@ function FilterChip({
       title={`Mostra solo gli articoli della categoria ${label}`}
       className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all shadow-sm ${
         active
-          ? "border-white/20 bg-white/10 text-white shadow-inner"
-          : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white"
+          ? "border-border bg-card text-foreground shadow-inner"
+          : "border-border/70 bg-card/50 text-muted hover:border-border hover:text-foreground"
       }`}
       style={active ? { borderColor: `${hex}80`, color: hex, backgroundColor: `${hex}18` } : {}}
     >

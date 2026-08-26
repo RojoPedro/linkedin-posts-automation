@@ -7,6 +7,8 @@ import { CreateCustomNewsModal } from "@/components/create-custom-news-modal";
 import { createServiceClient } from "@/lib/supabase/server";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { ThemeProvider, ThemeScript } from "@/components/theme-provider";
+import { ThemeToggle } from "@/components/theme-toggle";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -57,72 +59,84 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const unread = await unreadCounts(authed);
 
   return (
-    <html lang="it">
-      <body className="min-h-screen">
-        <div className="mx-auto flex min-h-screen max-w-6xl flex-col">
-          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
-            <Link href="/" title="Outlinked Dashboard — Pagina Principale" className="flex items-center gap-2 text-base font-semibold sm:text-lg">
-              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded bg-[#1c79c4] text-[10px] font-black text-white">
-                out
-              </span>
-              Outlinked
-            </Link>
-            <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted sm:gap-x-5 sm:text-sm">
-              <Link href="/" title="Panoramica delle statistiche e pubblicazioni" className="hover:text-foreground">Overview</Link>
-              <NavItem href="/ideas" label="Idee" badge={unread.ideas} title="Visualizza le idee estratte dai feed RSS" />
-              <NavItem href="/drafts" label="Draft" badge={unread.drafts} title="Visualizza e modifica le bozze pronte" />
-              <Link href="/history" title="Storico dei post pubblicati" className="hover:text-foreground">History</Link>
-              <Link href="/sources" title="Gestione delle fonti RSS" className="hover:text-foreground">Sources</Link>
-              <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
-              {authed && <CreateCustomNewsModal />}
-              <AuthLink authed={authed} />
-            </nav>
-          </header>
-          <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
-          <footer className="border-t border-border px-4 py-4 text-xs text-muted sm:px-6">
-            zero-cost stack: Next.js · Supabase · Gemini · GH Actions
-          </footer>
-        </div>
-        <Analytics />
-        <SpeedInsights />
+    <html lang="it" suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
+      <body className="min-h-screen bg-background text-foreground transition-colors duration-200">
+        <ThemeProvider>
+          <div className="mx-auto flex min-h-screen max-w-6xl flex-col">
+            <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
+              <Link href="/" title="Outlinked Dashboard — Pagina Principale" className="flex items-center gap-2 text-base font-semibold sm:text-lg">
+                <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded bg-[#1c79c4] text-[10px] font-black text-white">
+                  out
+                </span>
+                Outlinked
+              </Link>
+              <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted sm:gap-x-5 sm:text-sm">
+                <Link href="/" title="Panoramica delle statistiche e pubblicazioni" className="hover:text-foreground">Overview</Link>
+                <NavItem href="/ideas" label="Idee" badge={unread.ideas} title="Visualizza le idee estratte dai feed RSS" />
+                <NavItem href="/drafts" label="Draft" badge={unread.drafts} title="Visualizza e modifica le bozze pronte" />
+                <Link href="/history" title="Storico dei post pubblicati" className="hover:text-foreground">History</Link>
+                <Link href="/sources" title="Gestione delle fonti RSS" className="hover:text-foreground">Sources</Link>
+                <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
+                {authed && <CreateCustomNewsModal />}
+                <AuthLink authed={authed} />
+                <ThemeToggle />
+              </nav>
+            </header>
+            <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+            <footer className="border-t border-border px-4 py-4 text-xs text-muted sm:px-6">
+              zero-cost stack: Next.js · Supabase · Gemini · GH Actions
+            </footer>
+          </div>
+          <Analytics />
+          <SpeedInsights />
+        </ThemeProvider>
       </body>
     </html>
   );
 }
 
-/** Chrome del blog pubblico: niente nav admin, niente login. */
+/** Chrome del blog pubblico: supporto automatico e manuale Dark/Light */
 function PublicShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="it" className="dark">
-      <body className="min-h-screen bg-[#0B0F17] text-slate-100 antialiased selection:bg-[#1c79c4] selection:text-white">
-        {/* Subtle Ambient Radial Glow */}
-        <div
-          className="fixed inset-0 pointer-events-none -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(28,121,196,0.18),transparent_70%)]"
-          aria-hidden="true"
-        />
+    <html lang="it" suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
+      <body className="min-h-screen bg-background text-foreground antialiased selection:bg-[#1c79c4] selection:text-white transition-colors duration-200">
+        <ThemeProvider>
+          {/* Subtle Ambient Radial Glow */}
+          <div
+            className="fixed inset-0 pointer-events-none -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(28,121,196,0.12),transparent_70%)] dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(28,121,196,0.18),transparent_70%)]"
+            aria-hidden="true"
+          />
 
-        <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 sm:px-6">
-          <header className="flex items-center justify-between gap-4 border-b border-white/[0.08] py-4 sm:py-5">
-            <Link href="/blog" title="Outlinked — Torna alla Home del Blog" className="flex items-center gap-2.5 text-base font-bold sm:text-lg text-white group">
-              <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1c79c4] text-[11px] font-black text-white shadow-md shadow-[#1c79c4]/30 group-hover:scale-105 transition-transform">
-                out
+          <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 sm:px-6">
+            <header className="flex items-center justify-between gap-4 border-b border-border py-4 sm:py-5">
+              <Link href="/blog" title="Outlinked — Torna alla Home del Blog" className="flex items-center gap-2.5 text-base font-bold sm:text-lg text-foreground group">
+                <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1c79c4] text-[11px] font-black text-white shadow-md shadow-[#1c79c4]/30 group-hover:scale-105 transition-transform">
+                  out
+                </span>
+                <span>Outlinked</span>
+              </Link>
+              <div className="flex items-center gap-3">
+                <span className="hidden sm:inline-block text-xs font-mono text-muted">By Pedro Rojo</span>
+                <ThemeToggle />
+              </div>
+            </header>
+            <main className="flex-1 py-8 sm:py-10">{children}</main>
+            <footer className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border py-6 text-xs text-muted">
+              <span>Outlinked · Curato da Pedro Rojo</span>
+              <span className="text-[11px] text-muted-foreground">
+                In qualità di Affiliato Amazon, Outlinked riceve un guadagno dagli acquisti idonei.
               </span>
-              <span>Outlinked</span>
-            </Link>
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-mono text-slate-400">By Pedro Rojo</span>
-            </div>
-          </header>
-          <main className="flex-1 py-8 sm:py-10">{children}</main>
-          <footer className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/[0.08] py-6 text-xs text-slate-400">
-            <span>Outlinked · Curato da Pedro Rojo</span>
-            <span className="text-[11px] text-slate-500">
-              In qualità di Affiliato Amazon, Outlinked riceve un guadagno dagli acquisti idonei.
-            </span>
-          </footer>
-        </div>
-        <Analytics />
-        <SpeedInsights />
+            </footer>
+          </div>
+          <Analytics />
+          <SpeedInsights />
+        </ThemeProvider>
       </body>
     </html>
   );

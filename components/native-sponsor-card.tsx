@@ -1,5 +1,6 @@
 import type { SponsoredCard } from "@/lib/types/database";
 import { topicHex } from "@/lib/topic-colors";
+import { buildAmazonAffiliateUrl } from "@/lib/affiliate/amazon";
 
 interface NativeSponsorCardProps {
   sponsor?: SponsoredCard | null;
@@ -16,7 +17,7 @@ const DEFAULT_SPONSORS: Record<string, SponsoredCard> = {
       "Lezioni senza tempo su ricchezza, avidità e felicità per gestire investimenti e finanza personale con lucidità.",
     cta_text: "Vedi su Amazon.it →",
     cta_url:
-      "https://www.amazon.it/s?k=La+psicologia+dei+soldi+Morgan+Housel+libro&tag=outlinked02-21",
+      "https://www.amazon.it/s?k=Psicologia+dei+soldi+Morgan+Housel+libro&tag=outlinked02-21",
   },
   tech: {
     sponsor_name: "Tech & Coding",
@@ -36,7 +37,7 @@ const DEFAULT_SPONSORS: Record<string, SponsoredCard> = {
       "Il framework pratico e scientifico per eliminare le cattive abitudini e costruire una routine ad alte prestazioni.",
     cta_text: "Vedi su Amazon.it →",
     cta_url:
-      "https://www.amazon.it/s?k=Piccole+abitudini+per+grandi+cambiamenti+Atomic+Habits+libro&tag=outlinked02-21",
+      "https://www.amazon.it/s?k=Atomic+Habits+James+Clear+libro+italiano&tag=outlinked02-21",
   },
 };
 
@@ -46,11 +47,14 @@ export function NativeSponsorCard({
 }: NativeSponsorCardProps) {
   const data = sponsor || DEFAULT_SPONSORS[topic.toLowerCase()] || DEFAULT_SPONSORS.tech;
   const accent = topicHex(topic);
+  const targetUrl = data.cta_url?.startsWith("http")
+    ? data.cta_url
+    : buildAmazonAffiliateUrl(data.title, topic);
 
   return (
-    <aside className="my-8 rounded-xl border border-border/80 bg-[#161c28]/80 p-5 shadow-md transition hover:border-slate-600">
+    <aside className="my-8 rounded-xl border border-border bg-card p-5 shadow-md dark:shadow-lg transition hover:border-accent/40">
       <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-xs font-medium text-muted-foreground">
+        <span className="text-xs font-medium text-muted">
           {data.sponsor_name}
         </span>
         <span
@@ -70,7 +74,7 @@ export function NativeSponsorCard({
 
       <div className="mt-3.5">
         <a
-          href={data.cta_url}
+          href={targetUrl}
           title={`Approfondisci su Amazon: ${data.title}`}
           target="_blank"
           rel="noopener noreferrer sponsored"

@@ -30,12 +30,12 @@ export function RelatedPosts({ posts, topic }: RelatedPostsProps) {
               key={p.id}
               href={`/blog/${p.id}`}
               title={`Leggi il post correlato: ${p.header_title ?? p.source_title ?? "Post"}`}
-              className="group flex flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-[#161c28]/70 p-4 transition duration-150 hover:-translate-y-0.5 hover:border-accent hover:shadow-lg"
+              className="group flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 shadow-sm transition duration-150 hover:-translate-y-0.5 hover:border-accent hover:shadow-md"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <TopicBadge topic={p.topic} />
-                  <span className="text-[11px] text-muted-foreground font-mono">
+                  <span className="text-[11px] text-muted font-mono">
                     {p.published_at
                       ? new Date(p.published_at).toLocaleDateString("it-IT", {
                           day: "numeric",
@@ -51,7 +51,7 @@ export function RelatedPosts({ posts, topic }: RelatedPostsProps) {
               </div>
 
               {p.meme_image_url && (
-                <div className="mt-3 overflow-hidden rounded-lg border border-border/60 bg-black/40">
+                <div className="mt-3 overflow-hidden rounded-lg border border-border/50 bg-card-subtle">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={p.meme_image_url}

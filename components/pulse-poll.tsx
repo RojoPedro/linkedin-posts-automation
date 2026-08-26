@@ -77,8 +77,8 @@ export function PulsePoll({
   };
 
   return (
-    <div className="my-8 rounded-xl border border-border bg-[#161c28]/90 p-5 shadow-lg backdrop-blur-sm">
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+    <div className="my-8 rounded-xl border border-border bg-card p-5 shadow-md dark:shadow-lg">
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted mb-3">
         <span className="flex h-2 w-2 rounded-full animate-pulse" style={{ backgroundColor: accent }} />
         <span>Sondaggio della Community</span>
       </div>
@@ -101,8 +101,8 @@ export function PulsePoll({
                 onClick={() => handleVote(opt.id)}
                 className={`relative w-full overflow-hidden rounded-lg border p-3.5 text-left text-xs sm:text-sm font-medium transition-all ${
                   hasVoted
-                    ? "cursor-default border-border/60 bg-muted/10"
-                    : "border-border/80 bg-muted/20 hover:border-slate-500 hover:bg-muted/30"
+                    ? "cursor-default border-border/60 bg-card-subtle/40"
+                    : "border-border bg-card-subtle/50 hover:border-accent/50 hover:bg-card-subtle"
                 } ${isSelected ? "border-accent ring-1 ring-accent/30" : ""}`}
               >
                 {/* Barra di avanzamento percentuale post-voto */}
@@ -111,13 +111,13 @@ export function PulsePoll({
                     className="absolute inset-y-0 left-0 transition-all duration-500 ease-out"
                     style={{
                       width: `${percentage}%`,
-                      backgroundColor: isSelected ? `${accent}25` : "rgba(255,255,255,0.06)",
+                      backgroundColor: isSelected ? `${accent}25` : "rgb(var(--muted) / 0.15)",
                     }}
                   />
                 )}
 
                 <div className="relative flex items-center justify-between gap-2">
-                  <span className={`${isSelected ? "text-foreground font-semibold" : "text-slate-300"}`}>
+                  <span className={`${isSelected ? "text-foreground font-semibold" : "text-muted-foreground"}`}>
                     {opt.label}
                   </span>
                   {hasVoted && (
@@ -133,7 +133,7 @@ export function PulsePoll({
       </div>
 
       {hasVoted && (
-        <p className="mt-3 text-right text-[11px] text-muted-foreground">
+        <p className="mt-3 text-right text-[11px] text-muted">
           {totalVotes} {totalVotes === 1 ? "voto totale" : "voti totali"}
         </p>
       )}

@@ -3,21 +3,36 @@
 @tailwind utilities;
 
 :root {
-  --background: 250 250 250;
-  --foreground: 17 17 17;
+  --background: 248 250 252;
+  --foreground: 15 23 42;
   --card: 255 255 255;
+  --card-subtle: 241 245 249;
   --muted: 100 116 139;
+  --muted-foreground: 71 85 105;
   --border: 226 232 240;
-  --accent: 14 118 168;
+  --accent: 28 121 196;
+}
+
+.dark {
+  --background: 11 15 23;
+  --foreground: 241 245 249;
+  --card: 22 28 40;
+  --card-subtle: 15 20 32;
+  --muted: 148 163 184;
+  --muted-foreground: 148 163 184;
+  --border: 39 50 68;
+  --accent: 56 189 248;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: 10 10 12;
-    --foreground: 240 240 240;
-    --card: 22 22 26;
+  :root:not(.light) {
+    --background: 11 15 23;
+    --foreground: 241 245 249;
+    --card: 22 28 40;
+    --card-subtle: 15 20 32;
     --muted: 148 163 184;
-    --border: 38 41 50;
+    --muted-foreground: 148 163 184;
+    --border: 39 50 68;
     --accent: 56 189 248;
   }
 }
@@ -26,6 +41,7 @@ html, body {
   @apply bg-background text-foreground;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 /* ---------- Aurora background (Ideas page) ---------- */
@@ -46,14 +62,13 @@ html, body {
   position: absolute;
   border-radius: 9999px;
   filter: blur(90px);
-  opacity: 0.5;
+  opacity: 0.25;
   will-change: transform;
 }
-@media (prefers-color-scheme: dark) {
-  .aurora-blob {
-    opacity: 0.42;
-    filter: blur(100px);
-  }
+.dark .aurora-blob,
+:root:not(.light) .aurora-blob {
+  opacity: 0.42;
+  filter: blur(100px);
 }
 .aurora-1 {
   width: 540px;

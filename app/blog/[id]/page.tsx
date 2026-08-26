@@ -85,7 +85,7 @@ export default async function BlogPostPage({
         </header>
 
         {/* Featured Meme Card */}
-        <div className="overflow-hidden rounded-xl border border-border/80 bg-[#161c28]/90 p-4 shadow-lg">
+        <div className="overflow-hidden rounded-xl border border-border bg-card p-4 shadow-md dark:shadow-lg">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={post.meme_image_url}
@@ -93,7 +93,7 @@ export default async function BlogPostPage({
             className="mx-auto max-h-[70vh] w-auto rounded object-contain"
           />
           {post.meme_template_name && (
-            <p className="mt-2.5 text-center text-[11px] text-muted-foreground font-mono">
+            <p className="mt-2.5 text-center text-[11px] text-muted font-mono">
               template: {post.meme_template_name}
             </p>
           )}
@@ -113,7 +113,7 @@ export default async function BlogPostPage({
             sponsor={post.sponsored_card}
           />
         ) : post.generated_post ? (
-          <div className="whitespace-pre-line text-[15px] leading-relaxed text-slate-300">
+          <div className="whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground">
             {post.generated_post}
           </div>
         ) : null}
