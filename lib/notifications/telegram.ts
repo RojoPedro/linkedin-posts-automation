@@ -1,5 +1,3 @@
-import { serverEnv } from "@/lib/env";
-
 export interface SendApprovalNotificationArgs {
   postId: string;
   title: string;
@@ -7,6 +5,13 @@ export interface SendApprovalNotificationArgs {
   memeTemplateName?: string | null;
   tldrFirstPoint?: string;
   dashboardUrl?: string;
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 /**
@@ -20,28 +25,30 @@ export async function sendTelegramApprovalNotification(
   args: SendApprovalNotificationArgs,
 ): Promise<{ ok: boolean; messageId?: number; error?: string }> {
   const env = process.env;
-  const botToken = env.TELEGRAM_BOT_TOKEN;
-  const chatId = env.TELEGRAM_CHAT_ID;
+  const botToken = env.TELEGRAM_BOT_TOKEN?.trim();
+  const chatId = env.TELEGRAM_CHAT_ID?.trim();
 
   if (!botToken || !chatId) {
-    console.log(
-      "Telegram Bot non configurato (imposta TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID in .env.local). Salto notifica.",
+    console.warn(
+      "Telegram Bot non configurato (TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID mancanti su Vercel/env). Salto notifica.",
     );
     return { ok: false, error: "Telegram bot token or chat ID missing" };
   }
 
   const appUrl =
     process.env.NEXT_PUBLIC_APP_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://pedrorojo.com");
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://www.pedrorojo.com");
 
   const editUrl = `${appUrl}/drafts?id=${args.postId}`;
 
-  const messageText = `🚨 *Nuovo Post del Giorno Pronto per Outlinked*
+  const cleanTitle = args.title.replace(/\[\[(.+?)\]\]/g, "$1");
 
-📌 *Titolo:* ${args.title}
-📂 *Categoria:* #${args.topic}
-🖼️ *Meme:* ${args.memeTemplateName || "Meme Custom"}
-⚡ *TL;DR:* ${args.tldrFirstPoint || "Sintesi pronta"}
+  const messageHtml = `🚨 <b>Nuovo Post del Giorno Pronto per Outlinked</b>
+
+📌 <b>Titolo:</b> ${escapeHtml(cleanTitle)}
+📂 <b>Categoria:</b> #${escapeHtml(args.topic)}
+🖼️ <b>Meme:</b> ${escapeHtml(args.memeTemplateName || "Meme Custom")}
+⚡ <b>TL;DR:</b> ${escapeHtml(args.tldrFirstPoint || "Sintesi pronta")}
 
 Cosa desideri fare?`;
 
@@ -57,20 +64,40 @@ Cosa desideri fare?`;
   ];
 
   try {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    // 1. Prova con HTML formattato
+    let res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         chat_id: chatId,
-        text: messageText,
-        parse_mode: "Markdown",
+        text: messageHtml,
+        parse_mode: "HTML",
         reply_markup: { inline_keyboard: inlineKeyboard },
       }),
     });
 
-    const data = await res.json();
+    let data = await res.json();
+
+    // 2. Se fallisce per parsing HTML, ritenta in testo piano puro (infallibile)
     if (!data.ok) {
-      console.error("Telegram API error:", data);
+      console.warn("Invio Telegram HTML fallito, riprovo in testo piano:", data.description);
+      const plainText = `🚨 Nuovo Post del Giorno Pronto per Outlinked\n\n📌 Titolo: ${cleanTitle}\n📂 Categoria: #${args.topic}\n🖼️ Meme: ${args.memeTemplateName || "Meme Custom"}\n⚡ TL;DR: ${args.tldrFirstPoint || "Sintesi pronta"}\n\nCosa desideri fare?`;
+
+      res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: plainText,
+          reply_markup: { inline_keyboard: inlineKeyboard },
+        }),
+      });
+
+      data = await res.json();
+    }
+
+    if (!data.ok) {
+      console.error("Errore Telegram API definitivo:", data);
       return { ok: false, error: data.description };
     }
 
