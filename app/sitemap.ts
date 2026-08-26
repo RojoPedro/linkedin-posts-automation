@@ -4,7 +4,7 @@ import { getPublishedMemePosts } from "@/lib/blog";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://pedrorojo.com";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.pedrorojo.com";
 
   let posts: Array<{ id: string; published_at: string | null }> = [];
   try {
