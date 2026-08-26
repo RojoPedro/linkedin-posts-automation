@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 const bodySchema = z.object({
   // Permette di pubblicare un testo modificato dalla dashboard senza salvare prima.
   text: z.string().min(1).max(3000).optional(),
+  skip_newsletter: z.boolean().optional(),
 });
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -90,13 +91,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: updateError.message }, { status: 500 });
     }
 
-    try {
-      const blogPost = await getBlogPost(id);
-      if (blogPost) {
-        await broadcastDailyNewsletter(blogPost);
+    if (!parsed.data.skip_newsletter) {
+      try {
+        const blogPost = await getBlogPost(id);
+        if (blogPost) {
+          await broadcastDailyNewsletter(blogPost);
+        }
+      } catch (e) {
+        console.warn("Newsletter broadcast warning:", e);
       }
-    } catch (e) {
-      console.warn("Newsletter broadcast warning:", e);
     }
 
     return NextResponse.json({ ok: true, urn });
