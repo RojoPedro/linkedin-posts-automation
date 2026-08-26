@@ -42,6 +42,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
   const [justSaved, setJustSaved] = useState(false);
   const [favorite, setFavorite] = useState(post.is_favorite);
   const [read, setRead] = useState(post.is_read);
+  const [skipNewsletter, setSkipNewsletter] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleToggleExpand() {
@@ -145,7 +146,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
       const res = await fetch(`/api/posts/${post.id}/publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: readText() }),
+        body: JSON.stringify({ text: readText(), skip_newsletter: skipNewsletter }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "errore");
@@ -292,9 +293,20 @@ export function DraftRow({ post }: { post: DraftPost }) {
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-muted">
-              {charCount} caratteri{dirty && !justSaved ? " · non salvato" : ""}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted">
+                {charCount} caratteri{dirty && !justSaved ? " · non salvato" : ""}
+              </span>
+              <label className="inline-flex items-center gap-1.5 text-xs text-muted cursor-pointer hover:text-foreground select-none">
+                <input
+                  type="checkbox"
+                  checked={skipNewsletter}
+                  onChange={(e) => setSkipNewsletter(e.target.checked)}
+                  className="rounded border-border text-accent focus:ring-accent"
+                />
+                <span>Salta invio newsletter</span>
+              </label>
+            </div>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={handleDelete}
