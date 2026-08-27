@@ -16,7 +16,7 @@ export function EditorialBackground() {
     let isInside = false;
     let rafId: number | null = null;
 
-    // Fattore di interpolazione (lerp): più basso = più inerzia/ritardo morbido
+    // Fattore di interpolazione (lerp): 0.08 = ritardo/inerzia morbida e fluida
     const lerpFactor = 0.08;
 
     const animate = () => {
@@ -39,7 +39,6 @@ export function EditorialBackground() {
       targetY = e.clientY;
       if (!isInside) {
         isInside = true;
-        // Inizializza subito la posizione per evitare salti dal fuori-schermo
         if (currentX < -500) {
           currentX = targetX;
           currentY = targetY;
@@ -66,7 +65,7 @@ export function EditorialBackground() {
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="fixed inset-0 pointer-events-none -z-10 overflow-hidden"
+      className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
       style={
         {
           "--mouse-x": "-1000px",
@@ -75,8 +74,8 @@ export function EditorialBackground() {
         } as React.CSSProperties
       }
     >
-      {/* 1. Base subtle editorial grid (visibile e definita) */}
-      <div className="editorial-dot-pattern absolute inset-0 opacity-80 dark:opacity-60" />
+      {/* 1. Base subtle editorial grid (z-0 sopra il background ma sotto i contenuti) */}
+      <div className="editorial-dot-pattern absolute inset-0 opacity-85 dark:opacity-75" />
 
       {/* 2. Interactive Spotlight layer con animazione Lerp fluida */}
       <div
@@ -84,9 +83,9 @@ export function EditorialBackground() {
         style={{
           opacity: "var(--spotlight-opacity, 0)",
           WebkitMaskImage:
-            "radial-gradient(460px circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0%, rgba(0,0,0,0.6) 40%, transparent 80%)",
+            "radial-gradient(480px circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0%, rgba(0,0,0,0.6) 40%, transparent 80%)",
           maskImage:
-            "radial-gradient(460px circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0%, rgba(0,0,0,0.6) 40%, transparent 80%)",
+            "radial-gradient(480px circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0%, rgba(0,0,0,0.6) 40%, transparent 80%)",
         }}
       />
     </div>

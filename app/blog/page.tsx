@@ -97,11 +97,6 @@ export default async function BlogIndexPage({
                       alt={stripHighlights(featuredPost.header_title ?? featuredPost.source_title ?? "meme")}
                       className="w-full max-h-[360px] sm:max-h-[400px] object-contain rounded-2xl transition-transform duration-500 group-hover:scale-[1.02]"
                     />
-                    {featuredPost.meme_template_name && (
-                      <span className="absolute bottom-3 right-3 rounded-md bg-background/85 px-2.5 py-1 font-mono text-[11px] text-muted backdrop-blur-md border border-border/60 shadow-sm">
-                        {featuredPost.meme_template_name}
-                      </span>
-                    )}
                   </Link>
                 </div>
 

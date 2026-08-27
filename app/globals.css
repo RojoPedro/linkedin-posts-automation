@@ -46,23 +46,23 @@ html, body {
 
 /* ---------- Editorial Background Patterns ---------- */
 .editorial-dot-pattern {
-  background-image: radial-gradient(rgba(100, 116, 139, 0.45) 1.2px, transparent 1.2px);
-  background-size: 24px 24px;
+  background-image: radial-gradient(rgba(100, 116, 139, 0.45) 1.25px, transparent 1.25px);
+  background-size: 26px 26px;
 }
 .dark .editorial-dot-pattern,
 :root:not(.light) .editorial-dot-pattern {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.45) 1.2px, transparent 1.2px);
-  background-size: 24px 24px;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.45) 1.25px, transparent 1.25px);
+  background-size: 26px 26px;
 }
 
 .editorial-spotlight-pattern {
-  background-image: radial-gradient(rgba(28, 121, 196, 0.9) 1.6px, transparent 1.6px);
-  background-size: 24px 24px;
+  background-image: radial-gradient(rgba(28, 121, 196, 0.95) 1.75px, transparent 1.75px);
+  background-size: 26px 26px;
 }
 .dark .editorial-spotlight-pattern,
 :root:not(.light) .editorial-spotlight-pattern {
-  background-image: radial-gradient(rgba(56, 189, 248, 0.85) 1.6px, transparent 1.6px);
-  background-size: 24px 24px;
+  background-image: radial-gradient(rgba(56, 189, 248, 0.95) 1.75px, transparent 1.75px);
+  background-size: 26px 26px;
 }
 
 

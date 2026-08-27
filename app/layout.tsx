@@ -111,7 +111,7 @@ function PublicShell({ children }: { children: React.ReactNode }) {
           {/* Micro-texture editoriale geometrica con mouse spotlight */}
           <EditorialBackground />
 
-          <div className="flex min-h-screen flex-col">
+          <div className="relative z-10 flex min-h-screen flex-col">
             {/* Header a tutta larghezza (edge-to-edge) con backdrop blur */}
             <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/85 backdrop-blur-md transition-colors duration-200">
               <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4">
