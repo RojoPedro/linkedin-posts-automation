@@ -9,6 +9,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ThemeProvider, ThemeScript } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { EditorialBackground } from "@/components/editorial-background";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -107,31 +108,48 @@ function PublicShell({ children }: { children: React.ReactNode }) {
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased selection:bg-[#1c79c4] selection:text-white transition-colors duration-200">
         <ThemeProvider>
-          {/* Subtle Ambient Radial Glow */}
-          <div
-            className="fixed inset-0 pointer-events-none -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(28,121,196,0.12),transparent_70%)] dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(28,121,196,0.18),transparent_70%)]"
-            aria-hidden="true"
-          />
+          {/* Micro-texture editoriale geometrica con mouse spotlight */}
+          <EditorialBackground />
 
-          <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 sm:px-6">
-            <header className="flex items-center justify-between gap-4 border-b border-border py-4 sm:py-5">
-              <Link href="/blog" title="Outlinked — Torna alla Home del Blog" className="flex items-center gap-2.5 text-base font-bold sm:text-lg text-foreground group">
-                <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1c79c4] text-[11px] font-black text-white shadow-md shadow-[#1c79c4]/30 group-hover:scale-105 transition-transform">
-                  out
-                </span>
-                <span>Outlinked</span>
-              </Link>
-              <div className="flex items-center gap-3">
-                <span className="hidden sm:inline-block text-xs font-mono text-muted">By Pedro Rojo</span>
-                <ThemeToggle />
+          <div className="flex min-h-screen flex-col">
+            {/* Header a tutta larghezza (edge-to-edge) con backdrop blur */}
+            <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/85 backdrop-blur-md transition-colors duration-200">
+              <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4">
+                <Link
+                  href="/blog"
+                  title="Outlinked — Torna alla Home del Blog"
+                  className="group flex items-center gap-2.5 text-base font-bold text-foreground sm:text-lg"
+                >
+                  <span
+                    aria-hidden
+                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1c79c4] text-[11px] font-black text-white shadow-md shadow-[#1c79c4]/30 transition-transform group-hover:scale-105"
+                  >
+                    out
+                  </span>
+                  <span className="tracking-tight">Outlinked</span>
+                </Link>
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <span className="hidden sm:inline-block text-xs font-mono text-muted">
+                    By Pedro Rojo
+                  </span>
+                  <ThemeToggle />
+                </div>
               </div>
             </header>
-            <main className="flex-1 py-8 sm:py-10">{children}</main>
-            <footer className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border py-6 text-xs text-muted">
-              <span>Outlinked · Curato da Pedro Rojo</span>
-              <span className="text-[11px] text-muted-foreground">
-                In qualità di Affiliato Amazon, Outlinked riceve un guadagno dagli acquisti idonei.
-              </span>
+
+            {/* Main content centrato e arioso */}
+            <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+              {children}
+            </main>
+
+            {/* Footer a tutta larghezza */}
+            <footer className="w-full border-t border-border/80 bg-card/40">
+              <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-muted sm:flex-row sm:px-6">
+                <span>Outlinked · Curato da Pedro Rojo</span>
+                <span className="text-[11px] text-muted-foreground">
+                  In qualità di Affiliato Amazon, Outlinked riceve un guadagno dagli acquisti idonei.
+                </span>
+              </div>
             </footer>
           </div>
           <Analytics />

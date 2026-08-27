@@ -44,6 +44,28 @@ html, body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* ---------- Editorial Background Patterns ---------- */
+.editorial-dot-pattern {
+  background-image: radial-gradient(rgba(100, 116, 139, 0.4) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.dark .editorial-dot-pattern,
+:root:not(.light) .editorial-dot-pattern {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.35) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.editorial-spotlight-pattern {
+  background-image: radial-gradient(rgba(28, 121, 196, 0.75) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+.dark .editorial-spotlight-pattern,
+:root:not(.light) .editorial-spotlight-pattern {
+  background-image: radial-gradient(rgba(56, 189, 248, 0.65) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+
+
 /* ---------- Aurora background (Ideas page) ---------- */
 .aurora {
   position: absolute;
