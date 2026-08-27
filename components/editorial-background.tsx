@@ -9,34 +9,51 @@ export function EditorialBackground() {
     const el = containerRef.current;
     if (!el) return;
 
-    let rafId: number | null = null;
     let targetX = -1000;
     let targetY = -1000;
+    let currentX = -1000;
+    let currentY = -1000;
+    let isInside = false;
+    let rafId: number | null = null;
+
+    // Fattore di interpolazione (lerp): più basso = più inerzia/ritardo morbido
+    const lerpFactor = 0.08;
+
+    const animate = () => {
+      if (isInside) {
+        currentX += (targetX - currentX) * lerpFactor;
+        currentY += (targetY - currentY) * lerpFactor;
+
+        el.style.setProperty("--mouse-x", `${currentX.toFixed(1)}px`);
+        el.style.setProperty("--mouse-y", `${currentY.toFixed(1)}px`);
+        el.style.setProperty("--spotlight-opacity", "1");
+      } else {
+        el.style.setProperty("--spotlight-opacity", "0");
+      }
+
+      rafId = requestAnimationFrame(animate);
+    };
 
     const handlePointerMove = (e: PointerEvent) => {
       targetX = e.clientX;
       targetY = e.clientY;
-
-      if (!rafId) {
-        rafId = requestAnimationFrame(() => {
-          if (el) {
-            el.style.setProperty("--mouse-x", `${targetX}px`);
-            el.style.setProperty("--mouse-y", `${targetY}px`);
-            el.style.setProperty("--spotlight-opacity", "1");
-          }
-          rafId = null;
-        });
+      if (!isInside) {
+        isInside = true;
+        // Inizializza subito la posizione per evitare salti dal fuori-schermo
+        if (currentX < -500) {
+          currentX = targetX;
+          currentY = targetY;
+        }
       }
     };
 
     const handlePointerLeave = () => {
-      if (el) {
-        el.style.setProperty("--spotlight-opacity", "0");
-      }
+      isInside = false;
     };
 
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     document.addEventListener("mouseleave", handlePointerLeave);
+    rafId = requestAnimationFrame(animate);
 
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
@@ -58,18 +75,18 @@ export function EditorialBackground() {
         } as React.CSSProperties
       }
     >
-      {/* 1. Base subtle editorial grid (sempre presente e leggerissima) */}
-      <div className="editorial-dot-pattern absolute inset-0 opacity-[0.35] dark:opacity-[0.22]" />
+      {/* 1. Base subtle editorial grid (visibile e definita) */}
+      <div className="editorial-dot-pattern absolute inset-0 opacity-80 dark:opacity-60" />
 
-      {/* 2. Interactive Spotlight layer (si illumina delicatamente attorno al cursore) */}
+      {/* 2. Interactive Spotlight layer con animazione Lerp fluida */}
       <div
-        className="editorial-spotlight-pattern absolute inset-0 transition-opacity duration-300"
+        className="editorial-spotlight-pattern absolute inset-0 transition-opacity duration-500"
         style={{
           opacity: "var(--spotlight-opacity, 0)",
           WebkitMaskImage:
-            "radial-gradient(360px circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0%, transparent 80%)",
+            "radial-gradient(460px circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0%, rgba(0,0,0,0.6) 40%, transparent 80%)",
           maskImage:
-            "radial-gradient(360px circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0%, transparent 80%)",
+            "radial-gradient(460px circle at var(--mouse-x, -1000px) var(--mouse-y, -1000px), black 0%, rgba(0,0,0,0.6) 40%, transparent 80%)",
         }}
       />
     </div>

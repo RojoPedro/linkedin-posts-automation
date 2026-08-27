@@ -81,107 +81,78 @@ export default async function BlogIndexPage({
           {featuredPost && (
             <section
               aria-label="Edizione in primo piano"
-              className="relative overflow-hidden rounded-3xl border border-border bg-card/85 p-4 sm:p-6 lg:p-7 shadow-lg shadow-black/5 dark:shadow-black/20 backdrop-blur-sm transition-all hover:border-accent/40"
+              className="relative overflow-hidden rounded-3xl border border-border bg-card/80 p-5 sm:p-8 lg:p-9 shadow-lg shadow-black/5 dark:shadow-black/20 backdrop-blur-sm transition-all hover:border-accent/40"
             >
-              <div className="grid gap-6 lg:grid-cols-12 lg:gap-8 items-center">
-                {/* Meme Column (Sinistra) */}
-                <div className="lg:col-span-6 flex flex-col justify-center">
+              <div className="grid gap-6 lg:grid-cols-12 lg:gap-10 items-center">
+                {/* Meme Column (Sinistra - Senza bolla interna, fitta perfettamente) */}
+                <div className="lg:col-span-6 flex items-center justify-center">
                   <Link
                     href={`/blog/${featuredPost.id}`}
-                    className="group relative flex aspect-square sm:aspect-[4/3] lg:aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-border/70 bg-card-subtle p-3 sm:p-4 shadow-sm transition-transform duration-300 hover:scale-[1.01]"
+                    className="group relative flex w-full items-center justify-center overflow-hidden rounded-2xl border border-border/80 bg-card-subtle/50 shadow-md transition-all duration-300 hover:border-accent/50 hover:shadow-xl"
                     title={`Leggi l'edizione: ${stripHighlights(featuredPost.header_title ?? featuredPost.source_title ?? "")}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={featuredPost.meme_image_url}
                       alt={stripHighlights(featuredPost.header_title ?? featuredPost.source_title ?? "meme")}
-                      className="max-h-full w-auto max-w-full rounded-xl object-contain shadow-sm transition-transform duration-500 group-hover:scale-105"
+                      className="w-full max-h-[360px] sm:max-h-[400px] object-contain rounded-2xl transition-transform duration-500 group-hover:scale-[1.02]"
                     />
                     {featuredPost.meme_template_name && (
-                      <span className="absolute bottom-2.5 right-3 rounded-md bg-background/80 px-2 py-0.5 font-mono text-[10px] text-muted backdrop-blur-sm border border-border/50">
+                      <span className="absolute bottom-3 right-3 rounded-md bg-background/85 px-2.5 py-1 font-mono text-[11px] text-muted backdrop-blur-md border border-border/60 shadow-sm">
                         {featuredPost.meme_template_name}
                       </span>
                     )}
                   </Link>
                 </div>
 
-                {/* Content Column (Destra) */}
-                <div className="lg:col-span-6 flex flex-col justify-between space-y-4">
-                  <div className="space-y-3">
-                    {/* Meta Bar */}
-                    <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted">
-                      <TopicBadge topic={featuredPost.topic} />
-                      <span className="text-border">•</span>
-                      <span>
-                        {featuredPost.published_at
-                          ? new Date(featuredPost.published_at).toLocaleDateString("it-IT", {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            })
-                          : "Edizione recente"}
-                      </span>
-                      <span className="text-border">•</span>
-                      <span className="font-medium">⏱️ {estimateReadingTime(featuredPost)}</span>
-                    </div>
-
-                    {/* Headline */}
-                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground leading-snug">
-                      <Link
-                        href={`/blog/${featuredPost.id}`}
-                        className="hover:text-accent transition-colors"
-                      >
-                        <HighlightedText
-                          text={featuredPost.header_title ?? featuredPost.source_title ?? ""}
-                          topic={featuredPost.topic}
-                        />
-                      </Link>
-                    </h2>
-
-                    {featuredPost.header_subtitle && (
-                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-2">
-                        {featuredPost.header_subtitle}
-                      </p>
-                    )}
-
-                    <div className="text-xs text-muted">
-                      Curato da <strong className="text-foreground">Pedro Rojo</strong> per Outlinked
-                    </div>
+                {/* Content Column (Destra - Ampio spazio per Titolo, Sottotitolo e CTA) */}
+                <div className="lg:col-span-6 flex flex-col justify-center space-y-4 sm:space-y-5">
+                  {/* Meta Bar */}
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted">
+                    <TopicBadge topic={featuredPost.topic} />
+                    <span className="text-border">•</span>
+                    <span>
+                      {featuredPost.published_at
+                        ? new Date(featuredPost.published_at).toLocaleDateString("it-IT", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          })
+                        : "Edizione recente"}
+                    </span>
+                    <span className="text-border">•</span>
+                    <span className="font-medium">⏱️ {estimateReadingTime(featuredPost)}</span>
                   </div>
 
-                  {/* TL;DR in 3 punti */}
-                  {featuredPost.tldr && featuredPost.tldr.length > 0 && (
-                    <div className="rounded-2xl border border-border/70 bg-card-subtle/80 p-3.5 sm:p-4 space-y-2">
-                      <div className="flex items-center gap-2 pb-1 border-b border-border/40">
-                        <span
-                          className="h-1.5 w-1.5 rounded-full"
-                          style={{ backgroundColor: topicHex(featuredPost.topic) }}
-                        />
-                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-foreground">
-                          TL;DR in 30 secondi
-                        </span>
-                      </div>
-                      <ul className="space-y-1.5 text-xs sm:text-sm text-foreground/90">
-                        {featuredPost.tldr.slice(0, 3).map((point, i) => (
-                          <li key={i} className="flex items-start gap-2.5 leading-relaxed">
-                            <span
-                              className="font-mono font-bold text-xs shrink-0 mt-0.5"
-                              style={{ color: topicHex(featuredPost.topic) }}
-                            >
-                              0{i + 1}.
-                            </span>
-                            <span>{point}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* CTA Actions */}
-                  <div className="pt-1 flex flex-wrap items-center gap-3">
+                  {/* Headline Grande e Impattante */}
+                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground leading-[1.2]">
                     <Link
                       href={`/blog/${featuredPost.id}`}
-                      className="inline-flex items-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-xs sm:text-sm font-semibold text-background shadow-md transition-all hover:bg-foreground/90 hover:shadow-lg active:scale-[0.98]"
+                      className="hover:text-accent transition-colors"
+                    >
+                      <HighlightedText
+                        text={featuredPost.header_title ?? featuredPost.source_title ?? ""}
+                        topic={featuredPost.topic}
+                      />
+                    </Link>
+                  </h2>
+
+                  {/* Sottotitolo Editoriale Ampio e Non Tagliato */}
+                  {featuredPost.header_subtitle && (
+                    <p className="text-base sm:text-lg text-muted-foreground leading-relaxed font-normal">
+                      {featuredPost.header_subtitle}
+                    </p>
+                  )}
+
+                  <div className="text-xs text-muted">
+                    Curato da <strong className="text-foreground font-semibold">Pedro Rojo</strong> per Outlinked
+                  </div>
+
+                  {/* CTA Actions */}
+                  <div className="pt-2 flex flex-wrap items-center gap-3">
+                    <Link
+                      href={`/blog/${featuredPost.id}`}
+                      className="inline-flex items-center gap-2.5 rounded-xl bg-foreground px-6 py-3 text-sm font-semibold text-background shadow-md transition-all hover:bg-foreground/90 hover:shadow-lg active:scale-[0.98]"
                     >
                       <span>Leggi l&apos;analisi completa</span>
                       <span aria-hidden="true">→</span>
@@ -191,10 +162,10 @@ export default async function BlogIndexPage({
                         href={`https://www.linkedin.com/feed/update/${featuredPost.linkedin_post_id}/`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-border/80 bg-card px-4 py-2.5 text-xs sm:text-sm font-medium text-muted hover:text-foreground hover:border-border transition-all"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/80 px-4 py-3 text-sm font-medium text-muted hover:text-foreground hover:border-border transition-all"
                       >
                         <span>LinkedIn</span>
-                        <span className="text-[10px]" aria-hidden="true">↗</span>
+                        <span className="text-xs" aria-hidden="true">↗</span>
                       </a>
                     )}
                   </div>
