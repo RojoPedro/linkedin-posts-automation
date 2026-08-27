@@ -12,14 +12,16 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { EditorialBackground } from "@/components/editorial-background";
 import "./globals.css";
 
+import { NavNewsletterSlider } from "@/components/nav-newsletter-slider";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://pedrorojo.com"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://outlinked.it"),
   title: {
-    default: "Outlinked — Cultura Formato Meme",
+    default: "Outlinked — Post LinkedIn & Meme Generator",
     template: "%s | Outlinked",
   },
   description:
-    "La cultura digitale, la finanza e il tech spiegati in formato meme: pillole critiche, dati reali e zero fuffa curati da Pedro Rojo.",
+    "Crea, programma e pubblica post LinkedIn con meme generati dall'AI.",
   openGraph: {
     title: "Outlinked — Cultura Formato Meme",
     description:
@@ -112,9 +114,9 @@ function PublicShell({ children }: { children: React.ReactNode }) {
           <EditorialBackground />
 
           <div className="relative z-10 flex min-h-screen flex-col">
-            {/* Header a tutta larghezza (edge-to-edge) con backdrop blur */}
-            <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/85 backdrop-blur-md transition-colors duration-200">
-              <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4">
+            {/* Header a tutta larghezza incollato in cima con satinatura leggera cristallina (8px) */}
+            <header className="fixed top-0 left-0 right-0 z-40 w-full border-b border-border/40 bg-background/30 dark:bg-background/40 backdrop-blur-[8px] transition-colors duration-200">
+              <div className="flex w-full items-center justify-between px-4 sm:px-8 lg:px-12 py-3 sm:py-3.5">
                 <Link
                   href="/blog"
                   title="Outlinked — Torna alla Home del Blog"
@@ -126,10 +128,13 @@ function PublicShell({ children }: { children: React.ReactNode }) {
                   >
                     out
                   </span>
-                  <span className="tracking-tight">Outlinked</span>
+                  <span className="tracking-tight font-bold">Outlinked</span>
                 </Link>
-                <div className="flex items-center gap-3 sm:gap-4">
-                  <span className="hidden sm:inline-block text-xs font-mono text-muted">
+                <div className="flex items-center gap-2.5 sm:gap-4">
+                  {/* Micro-popover per la Newsletter */}
+                  <NavNewsletterSlider />
+
+                  <span className="hidden md:inline-block text-xs font-mono text-muted">
                     By Pedro Rojo
                   </span>
                   <ThemeToggle />
@@ -137,16 +142,16 @@ function PublicShell({ children }: { children: React.ReactNode }) {
               </div>
             </header>
 
-            {/* Main content centrato e arioso */}
-            <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+            {/* Main content centrato che scorre liberamente tra navbar e footer */}
+            <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-20 pb-20 sm:px-6 sm:pt-24 sm:pb-24">
               {children}
             </main>
 
-            {/* Footer a tutta larghezza */}
-            <footer className="w-full border-t border-border/80 bg-card/40">
-              <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-muted sm:flex-row sm:px-6">
+            {/* Footer a tutta larghezza incollato in fondo con satinatura leggera cristallina (8px) */}
+            <footer className="fixed bottom-0 left-0 right-0 z-40 w-full border-t border-border/40 bg-background/30 dark:bg-background/40 backdrop-blur-[8px] transition-colors duration-200">
+              <div className="flex w-full flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-3 px-4 sm:px-8 lg:px-12 py-2.5 sm:py-3 text-xs text-muted">
                 <span>Outlinked · Curato da Pedro Rojo</span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[11px] text-muted-foreground hidden sm:inline">
                   In qualità di Affiliato Amazon, Outlinked riceve un guadagno dagli acquisti idonei.
                 </span>
               </div>

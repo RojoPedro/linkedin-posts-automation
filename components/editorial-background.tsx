@@ -13,10 +13,13 @@ interface Particle {
 }
 
 const STEP = 28; // Spaziatura griglia (px)
-const REPEL_RADIUS = 160; // Raggio del campo magnetico repulsivo
-const MAX_REPEL_FORCE = 26; // Spostamento massimo della particella
+const REPEL_RADIUS = 160; // Raggio del campo magnetico repulsivo originale
+const MAX_REPEL_FORCE = 26; // Spostamento massimo della particella originale
 const SPRING = 0.12; // Tensione molla di ritorno
-const DAMPING = 0.78; // Smorzamento per evitare oscillazioni infinite
+const DAMPING = 0.78; // Smorzamento originale
+
+const CARD_AURA_RADIUS = 56; // Raggio calibrato (2 passi esatti di griglia)
+const CARD_MAX_FORCE = 8; // Spostamento morbido a contorno
 
 export function EditorialBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -47,12 +50,16 @@ export function EditorialBackground() {
       ctx?.scale(dpr, dpr);
 
       particles = [];
-      const cols = Math.ceil(width / STEP) + 1;
-      const rows = Math.ceil(height / STEP) + 1;
 
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const px = c * STEP;
+      // Griglia specchiata e centrata rispetto all'asse orizzontale centrale (width / 2)
+      // Questo garantisce che qualsiasi card centrata con mx-auto abbia i bordi destro e sinistro a identica distanza dai pallini!
+      const centerX = width / 2;
+      const numHalfCols = Math.ceil(centerX / STEP) + 2;
+      const totalRows = Math.ceil(height / STEP) + 2;
+
+      for (let c = -numHalfCols; c <= numHalfCols; c++) {
+        const px = Math.round(centerX + c * STEP);
+        for (let r = 0; r < totalRows; r++) {
           const py = r * STEP;
           particles.push({
             originX: px,
@@ -74,7 +81,56 @@ export function EditorialBackground() {
     let targetMouseY = -2000;
     let isInside = false;
     let rafId: number | null = null;
-    let isMoving = true;
+
+    // Gestione Handoff alla Card
+    let hoveredCardEl: HTMLElement | null = null;
+    let targetCard = { left: 0, top: 0, right: 0, bottom: 0, active: false };
+    let currentCard = { left: 0, top: 0, right: 0, bottom: 0, weight: 0 };
+
+    const updateHoveredCard = () => {
+      if (hoveredCardEl && document.contains(hoveredCardEl)) {
+        const rect = hoveredCardEl.getBoundingClientRect();
+        targetCard = {
+          left: rect.left,
+          top: rect.top,
+          right: rect.right,
+          bottom: rect.bottom,
+          active: true,
+        };
+      } else {
+        targetCard.active = false;
+      }
+    };
+
+    // Rileva in modo preciso quale elemento si trova sotto il cursore (anche durante lo scroll con mouse fermo)
+    const checkCardUnderCursor = () => {
+      if (!isInside || targetMouseX < 0 || targetMouseY < 0) {
+        if (hoveredCardEl) {
+          hoveredCardEl = null;
+          targetCard.active = false;
+        }
+        return;
+      }
+
+      const underCursor = document.elementFromPoint(targetMouseX, targetMouseY);
+      const cardEl = (underCursor as HTMLElement | null)?.closest?.(
+        "[data-magnetic-card]",
+      ) as HTMLElement | null;
+
+      if (cardEl !== hoveredCardEl) {
+        hoveredCardEl = cardEl;
+        updateHoveredCard();
+        if (cardEl && currentCard.weight === 0) {
+          const rect = cardEl.getBoundingClientRect();
+          currentCard.left = rect.left;
+          currentCard.top = rect.top;
+          currentCard.right = rect.right;
+          currentCard.bottom = rect.bottom;
+        }
+      } else if (cardEl) {
+        updateHoveredCard();
+      }
+    };
 
     const handlePointerMove = (e: PointerEvent) => {
       targetMouseX = e.clientX;
@@ -84,23 +140,29 @@ export function EditorialBackground() {
         mouseX = targetMouseX;
         mouseY = targetMouseY;
       }
-      isMoving = true;
+      checkCardUnderCursor();
     };
 
     const handlePointerLeave = () => {
       isInside = false;
       targetMouseX = -2000;
       targetMouseY = -2000;
-      isMoving = true;
+      hoveredCardEl = null;
+      targetCard.active = false;
+    };
+
+    const handleScroll = () => {
+      checkCardUnderCursor();
     };
 
     const handleResize = () => {
       initParticles();
-      isMoving = true;
+      checkCardUnderCursor();
     };
 
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     document.addEventListener("mouseleave", handlePointerLeave);
+    window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
     window.addEventListener("resize", handleResize);
 
     const isDark = resolvedTheme === "dark";
@@ -108,7 +170,7 @@ export function EditorialBackground() {
     function render() {
       if (!ctx || !canvas) return;
 
-      // Morbido Lerp della posizione del campo magnetico
+      // 1. Sfera magnetica del cursore
       if (isInside) {
         mouseX += (targetMouseX - mouseX) * 0.1;
         mouseY += (targetMouseY - mouseY) * 0.1;
@@ -117,11 +179,19 @@ export function EditorialBackground() {
         mouseY += (targetMouseY - mouseY) * 0.05;
       }
 
+      // 2. Transizione fluida alla Card
+      const targetWeight = targetCard.active ? 1 : 0;
+      currentCard.weight += (targetWeight - currentCard.weight) * 0.14;
+
+      if (currentCard.weight > 0.001) {
+        currentCard.left += (targetCard.left - currentCard.left) * 0.16;
+        currentCard.top += (targetCard.top - currentCard.top) * 0.16;
+        currentCard.right += (targetCard.right - currentCard.right) * 0.16;
+        currentCard.bottom += (targetCard.bottom - currentCard.bottom) * 0.16;
+      }
+
       ctx.clearRect(0, 0, width, height);
 
-      let totalMotion = 0;
-
-      // Colori calibrati per non disturbare la lettura
       const baseAlpha = isDark ? 0.32 : 0.28;
       const baseR = isDark ? 148 : 100;
       const baseG = isDark ? 163 : 116;
@@ -131,31 +201,98 @@ export function EditorialBackground() {
       const activeG = isDark ? 189 : 121;
       const activeB = isDark ? 248 : 196;
 
+      const cardWeight = currentCard.weight;
+      const cursorWeight = 1 - cardWeight;
+
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-
-        // Distanza dall'origine al cursore mouse
-        const dx = p.originX - mouseX;
-        const dy = p.originY - mouseY;
-        const dist = Math.hypot(dx, dy);
 
         let targetX = p.originX;
         let targetY = p.originY;
         let intensity = 0;
 
-        if (dist < REPEL_RADIUS && dist > 0.01) {
-          // Effetto Magnetico Repulsivo ("Poli opposti" - allontana i nodi formando la cresta)
-          const normDist = dist / REPEL_RADIUS;
-          // Curva a campana per creare la "collinetta" / deformazione elastica
-          const hillCurve = Math.sin(normDist * Math.PI);
-          const force = hillCurve * MAX_REPEL_FORCE;
+        // A. Cursore Libero: Sfera a campana originale (f578c99)
+        if (cursorWeight > 0.01) {
+          const dx = p.originX - mouseX;
+          const dy = p.originY - mouseY;
+          const dist = Math.hypot(dx, dy);
 
-          targetX = p.originX + (dx / dist) * force;
-          targetY = p.originY + (dy / dist) * force;
-          intensity = hillCurve;
+          if (dist < REPEL_RADIUS && dist > 0.01) {
+            const normDist = dist / REPEL_RADIUS;
+            const hillCurve = Math.sin(normDist * Math.PI);
+            const force = hillCurve * MAX_REPEL_FORCE * cursorWeight;
+
+            targetX += (dx / dist) * force;
+            targetY += (dy / dist) * force;
+            intensity += hillCurve * cursorWeight;
+          }
         }
 
-        // Fisica elastica con molla smorzata
+        // B. Card Hover: Aura geometrica bilanciata e uniforme su tutti i 4 lati
+        if (cardWeight > 0.01) {
+          const dxLeft = currentCard.left - p.originX;
+          const dxRight = p.originX - currentCard.right;
+          const dyTop = currentCard.top - p.originY;
+          const dyBottom = p.originY - currentCard.bottom;
+
+          const inSpanX = p.originX >= currentCard.left && p.originX <= currentCard.right;
+          const inSpanY = p.originY >= currentCard.top && p.originY <= currentCard.bottom;
+
+          let distCard = 9999;
+          let dirX = 0;
+          let dirY = 0;
+
+          if (inSpanX && dyTop > 0) {
+            // Fascia superiore
+            distCard = dyTop;
+            dirY = -1;
+          } else if (inSpanX && dyBottom > 0) {
+            // Fascia inferiore
+            distCard = dyBottom;
+            dirY = 1;
+          } else if (inSpanY && dxLeft > 0) {
+            // Fascia sinistra
+            distCard = dxLeft;
+            dirX = -1;
+          } else if (inSpanY && dxRight > 0) {
+            // Fascia destra
+            distCard = dxRight;
+            dirX = 1;
+          } else if (dxLeft > 0 && dyTop > 0) {
+            // Angolo Top-Left
+            distCard = Math.hypot(dxLeft, dyTop);
+            dirX = -dxLeft / distCard;
+            dirY = -dyTop / distCard;
+          } else if (dxRight > 0 && dyTop > 0) {
+            // Angolo Top-Right
+            distCard = Math.hypot(dxRight, dyTop);
+            dirX = dxRight / distCard;
+            dirY = -dyTop / distCard;
+          } else if (dxLeft > 0 && dyBottom > 0) {
+            // Angolo Bottom-Left
+            distCard = Math.hypot(dxLeft, dyBottom);
+            dirX = -dxLeft / distCard;
+            dirY = dyBottom / distCard;
+          } else if (dxRight > 0 && dyBottom > 0) {
+            // Angolo Bottom-Right
+            distCard = Math.hypot(dxRight, dyBottom);
+            dirX = dxRight / distCard;
+            dirY = dyBottom / distCard;
+          }
+
+          if (distCard < CARD_AURA_RADIUS && distCard > 0) {
+            const stepNorm = 1 - (distCard / CARD_AURA_RADIUS);
+            // Curva bilanciata che uniforma la luce su tutti i 4 lati
+            const snugIntensity = Math.pow(stepNorm, 0.75) * cardWeight;
+            const snugForce = Math.pow(stepNorm, 1.8) * CARD_MAX_FORCE * cardWeight;
+
+            targetX += dirX * snugForce;
+            targetY += dirY * snugForce;
+            intensity += snugIntensity;
+          }
+        }
+
+        // Fisica elastica
         const ax = (targetX - p.x) * SPRING;
         const ay = (targetY - p.y) * SPRING;
 
@@ -165,14 +302,12 @@ export function EditorialBackground() {
         p.x += p.vx;
         p.y += p.vy;
 
-        totalMotion += Math.abs(p.vx) + Math.abs(p.vy);
-
-        // Raggio e colore: i nodi sulla cresta della collinetta crescono leggermente
-        const radius = 1.15 + intensity * 0.9;
-        const r = Math.round(baseR + (activeR - baseR) * intensity);
-        const g = Math.round(baseG + (activeG - baseG) * intensity);
-        const b = Math.round(baseB + (activeB - baseB) * intensity);
-        const alpha = baseAlpha + intensity * 0.45;
+        // Raggio e colore
+        const radius = 1.15 + intensity * 0.95;
+        const r = Math.round(baseR + (activeR - baseR) * Math.min(intensity, 1));
+        const g = Math.round(baseG + (activeG - baseG) * Math.min(intensity, 1));
+        const b = Math.round(baseB + (activeB - baseB) * Math.min(intensity, 1));
+        const alpha = baseAlpha + Math.min(intensity, 1) * 0.55;
 
         ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
         ctx.beginPath();
@@ -180,7 +315,6 @@ export function EditorialBackground() {
         ctx.fill();
       }
 
-      // Se non c'è più movimento, possiamo continuare a ciclare in modo fluido
       rafId = requestAnimationFrame(render);
     }
 
@@ -189,6 +323,7 @@ export function EditorialBackground() {
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("mouseleave", handlePointerLeave);
+      window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
       if (rafId) cancelAnimationFrame(rafId);
     };

@@ -54,7 +54,7 @@ export default async function BlogPostPage({
     <>
       <ReadingProgressBar topic={post.topic} />
 
-      <article className="mx-auto flex max-w-2xl flex-col space-y-6 sm:space-y-8">
+      <div className="mx-auto max-w-2xl space-y-4">
         {/* Breadcrumb & Navigation */}
         <div>
           <Link
@@ -65,6 +65,8 @@ export default async function BlogPostPage({
             ← Torna a tutti i post
           </Link>
         </div>
+
+        <article data-magnetic-card className="flex flex-col space-y-6 sm:space-y-8 rounded-3xl border border-border/80 bg-card/95 backdrop-blur-md p-5 sm:p-8 lg:p-9 shadow-xl shadow-black/5 dark:shadow-black/20">
 
         {/* Header Articolo */}
         <header className="space-y-3.5 border-b border-border pb-6">
@@ -109,11 +111,6 @@ export default async function BlogPostPage({
             alt={stripHighlights(post.header_title ?? post.source_title ?? "meme")}
             className="mx-auto max-h-[440px] w-auto rounded-xl object-contain shadow-sm"
           />
-          {post.meme_template_name && (
-            <p className="mt-2.5 text-center text-[11px] text-muted font-mono">
-              template: {post.meme_template_name}
-            </p>
-          )}
         </div>
 
         {/* Livello 1: TL;DR in 30 Secondi */}
@@ -186,6 +183,7 @@ export default async function BlogPostPage({
           <span className="text-[11px] text-muted">Outlinked Daily Digest</span>
         </footer>
       </article>
+    </div>
     </>
   );
 }

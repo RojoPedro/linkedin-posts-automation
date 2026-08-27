@@ -5,6 +5,7 @@ import { TopicBadge } from "@/components/topic-badge";
 import { HighlightedText, stripHighlights } from "@/components/highlighted-text";
 import { topicLabel, topicHex } from "@/lib/topic-colors";
 import { NewsletterSignup } from "@/components/newsletter-signup";
+import { BlogSearch } from "@/components/blog-search";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +18,27 @@ export const metadata: Metadata = {
 export default async function BlogIndexPage({
   searchParams,
 }: {
-  searchParams: Promise<{ topic?: string }>;
+  searchParams: Promise<{ topic?: string; q?: string }>;
 }) {
-  const { topic } = await searchParams;
+  const { topic, q } = await searchParams;
   const all = await getPublishedMemePosts();
   const topics = topicsOf(all);
-  const posts = topic ? all.filter((p) => p.topic.toLowerCase() === topic.toLowerCase()) : all;
+
+  const query = q?.trim().toLowerCase();
+
+  let posts = topic ? all.filter((p) => p.topic.toLowerCase() === topic.toLowerCase()) : all;
+
+  if (query) {
+    posts = posts.filter((p) => {
+      const matchTitle = (p.header_title ?? p.source_title ?? "").toLowerCase().includes(query);
+      const matchSubtitle = (p.header_subtitle ?? "").toLowerCase().includes(query);
+      const matchTopic = p.topic.toLowerCase().includes(query);
+      const matchTakeaway = (p.takeaway ?? "").toLowerCase().includes(query);
+      const matchTldr = (p.tldr ?? []).some((t) => t.toLowerCase().includes(query));
+      const matchAnalysis = (p.critical_analysis ?? "").toLowerCase().includes(query);
+      return matchTitle || matchSubtitle || matchTopic || matchTakeaway || matchTldr || matchAnalysis;
+    });
+  }
 
   const featuredPost = posts[0];
   const archivePosts = posts.slice(1);
@@ -58,17 +74,20 @@ export default async function BlogIndexPage({
 
         {/* Pill Tabs dei Filtri Centrate */}
         <nav className="flex flex-wrap items-center justify-center gap-2 pt-2" aria-label="Filtra per categoria">
-          <FilterChip href="/blog" label="Tutti" active={!topic} />
+          <FilterChip href={`/blog${q ? `?q=${encodeURIComponent(q)}` : ""}`} label="Tutti" active={!topic} />
           {topics.map((t) => (
             <FilterChip
               key={t}
-              href={`/blog?topic=${encodeURIComponent(t)}`}
+              href={`/blog?topic=${encodeURIComponent(t)}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
               label={topicLabel(t)}
               topicKey={t}
               active={topic?.toLowerCase() === t.toLowerCase()}
             />
           ))}
         </nav>
+
+        {/* Barra di Ricerca posizionata tra i filtri e i post */}
+        <BlogSearch />
       </header>
 
       {posts.length === 0 ? (
@@ -80,6 +99,7 @@ export default async function BlogIndexPage({
           {/* Post in Evidenza (Ultima Edizione) */}
           {featuredPost && (
             <section
+              data-magnetic-card
               aria-label="Edizione in primo piano"
               className="relative overflow-hidden rounded-3xl border border-border bg-card/80 p-5 sm:p-8 lg:p-9 shadow-lg shadow-black/5 dark:shadow-black/20 backdrop-blur-sm transition-all hover:border-accent/40"
             >
@@ -172,54 +192,56 @@ export default async function BlogIndexPage({
           {/* Sezione Edizioni Precedenti (Card Preview Pure) */}
           {archivePosts.length > 0 && (
             <section aria-label="Edizioni precedenti" className="space-y-6">
-              <div className="flex items-center gap-3 border-b border-border/60 pb-3">
+              <div className="flex items-center gap-3 pt-2">
                 <h3 className="text-base sm:text-lg font-bold tracking-tight text-foreground">
                   Edizioni Precedenti
                 </h3>
                 <span className="text-xs text-muted font-mono">
                   ({archivePosts.length})
                 </span>
-                <span className="h-px flex-1 bg-border/40" />
+                <span className="h-px flex-1 bg-border/70" />
               </div>
 
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {/* Masonry Layout a cascata con larghezza fissa e altezza organica */}
+              <div className="columns-1 gap-6 sm:columns-2 lg:columns-3 [column-fill:_balance]">
                 {archivePosts.map((p) => {
                   const title = stripHighlights(p.header_title ?? p.source_title ?? "");
                   const readingTime = estimateReadingTime(p);
 
                   return (
                     <Link
+                      data-magnetic-card
                       key={p.id}
                       href={`/blog/${p.id}`}
                       title={`Leggi il post: ${title || "Dettaglio articolo"}`}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-md dark:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-xl hover:shadow-accent/10 active:scale-[0.99]"
+                      className="group break-inside-avoid mb-6 flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-md dark:shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-xl hover:shadow-accent/10 active:scale-[0.99]"
                     >
-                      {/* Meme Container */}
+                      {/* Meme Container - Larghezza 100% della colonna e altezza naturale */}
                       <div className="p-3 pb-0">
-                        <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-card-subtle border border-border/50 p-3">
+                        <div className="relative w-full overflow-hidden rounded-xl bg-card-subtle/50 border border-border/40 flex items-center justify-center">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={p.meme_image_url}
                             alt={title || "meme"}
                             loading="lazy"
-                            className="max-h-full w-auto rounded-lg object-contain transition-transform duration-300 group-hover:scale-105"
+                            className="w-full h-auto object-cover rounded-xl filter brightness-[0.94] contrast-[0.96] opacity-[0.93] transition-all duration-400 ease-out group-hover:brightness-100 group-hover:contrast-100 group-hover:opacity-100 group-hover:scale-[1.02]"
                           />
+                          {/* Velo tonale ultra-morbido che uniforma i bianchi dei meme e scompare su hover */}
+                          <div className="pointer-events-none absolute inset-0 rounded-xl bg-black/[0.04] dark:bg-black/[0.12] transition-opacity duration-300 group-hover:opacity-0" />
                         </div>
                       </div>
 
                       {/* Card Body: Solo Meta + Titolo */}
-                      <div className="flex flex-1 flex-col justify-between gap-3 p-4 pt-3.5">
-                        <div className="space-y-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <TopicBadge topic={p.topic} />
-                            <span className="text-[11px] font-mono tabular-nums text-muted">
-                              ⏱️ {readingTime}
-                            </span>
-                          </div>
-                          <h4 className="line-clamp-2 text-[15px] font-bold leading-snug text-foreground group-hover:text-accent transition-colors">
-                            {title || "(senza titolo)"}
-                          </h4>
+                      <div className="flex flex-col gap-2.5 p-4 pt-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <TopicBadge topic={p.topic} />
+                          <span className="text-[11px] font-mono tabular-nums text-muted">
+                            ⏱️ {readingTime}
+                          </span>
                         </div>
+                        <h4 className="text-[15px] font-bold leading-snug text-foreground group-hover:text-accent transition-colors">
+                          {title || "(senza titolo)"}
+                        </h4>
                       </div>
                     </Link>
                   );
@@ -255,15 +277,16 @@ function FilterChip({
       title={`Mostra solo gli articoli della categoria ${label}`}
       className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition-all shadow-sm ${
         active
-          ? "border-border bg-card text-foreground shadow-inner"
-          : "border-border/70 bg-card/50 text-muted hover:border-border hover:text-foreground"
+          ? "border-border text-foreground shadow-sm"
+          : "border-border/80 bg-card dark:bg-[#0c1220] text-foreground/80 hover:border-border hover:text-foreground hover:bg-card-subtle"
       }`}
-      style={active ? { borderColor: `${hex}80`, color: hex, backgroundColor: `${hex}18` } : {}}
+      style={active ? { borderColor: `${hex}90`, color: hex, backgroundColor: `${hex}20` } : {}}
     >
       {topicKey && (
         <span
-          className="h-1.5 w-1.5 rounded-full"
+          className="h-2 w-2 rounded-full shrink-0"
           style={{ backgroundColor: hex }}
+          aria-hidden="true"
         />
       )}
       <span>{label}</span>

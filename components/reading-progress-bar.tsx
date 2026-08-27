@@ -13,7 +13,7 @@ export function ReadingProgressBar({ topic = "tech" }: ReadingProgressBarProps) 
 
   useEffect(() => {
     function handleScroll() {
-      const totalScroll = document.documentElement.scrollTop;
+      const totalScroll = document.documentElement.scrollTop || window.scrollY;
       const windowHeight =
         document.documentElement.scrollHeight - document.documentElement.clientHeight;
       if (windowHeight <= 0) {

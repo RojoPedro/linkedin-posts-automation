@@ -102,6 +102,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
 
+    try {
+      const { revalidatePath, revalidateTag } = await import("next/cache");
+      revalidateTag("published_posts");
+      revalidatePath("/blog");
+    } catch {
+      // noop
+    }
+
     return NextResponse.json({ ok: true, urn });
   } catch (err) {
     return NextResponse.json(
