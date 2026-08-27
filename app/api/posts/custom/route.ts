@@ -5,6 +5,8 @@ import { generateCompleteBlogPost } from "@/lib/llm/content-engine";
 import { captionImgflipMeme, listImgflipTemplates } from "@/lib/image/imgflip";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { fetchArticleText } from "@/lib/article";
+import { attachBlogLinkToLinkedInPost } from "@/lib/linkedin";
+import crypto from "crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,10 +66,13 @@ export async function POST(req: Request) {
       texts: output.meme.box_texts,
     });
 
+    const postId = crypto.randomUUID();
+
     // 5. Inserisci la nuova bozza su Supabase
     const { data: newPost, error: insertErr } = await supabase
       .from("posts")
       .insert({
+        id: postId,
         source_url: url,
         source_title: output.header.title,
         source_text: sourceText,
@@ -85,7 +90,7 @@ export async function POST(req: Request) {
         poll_question: output.poll.question,
         poll_options: pollOptions,
         sponsored_card: sponsoredCard,
-        generated_post: output.linkedin_post,
+        generated_post: attachBlogLinkToLinkedInPost(output.linkedin_post, postId),
         is_read: false,
       })
       .select("id")

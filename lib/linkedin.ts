@@ -292,3 +292,18 @@ export async function publishToLinkedInIfConnected(postId: string): Promise<stri
   }
 }
 
+/**
+ * Assicura che il post per LinkedIn termini sempre con il link diretto
+ * all'articolo/analisi critica corrispondente sul blog Outlinked.
+ */
+export function attachBlogLinkToLinkedInPost(postText: string, postId: string): string {
+  const clean = postText.trim();
+  const blogUrl = `https://pedrorojo.com/blog/${postId}`;
+
+  if (clean.includes("/blog/")) {
+    return clean;
+  }
+
+  return `${clean}\n\n👉 Leggi l'analisi critica completa e i dati in 30s: ${blogUrl}`;
+}
+

@@ -8,6 +8,7 @@ import { captionImgflipMeme, listImgflipTemplates } from "@/lib/image/imgflip";
 import { sendTelegramApprovalNotification } from "@/lib/notifications/telegram";
 import { sendWhatsAppApprovalNotification } from "@/lib/notifications/whatsapp";
 import { fetchArticleText } from "@/lib/article";
+import { attachBlogLinkToLinkedInPost } from "@/lib/linkedin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -142,7 +143,7 @@ export async function GET(req: Request) {
     poll_question: output.poll.question,
     poll_options: pollOptions,
     sponsored_card: sponsoredCard,
-    generated_post: output.linkedin_post,
+    generated_post: attachBlogLinkToLinkedInPost(output.linkedin_post, selectedPost.id),
     topic: selection.topic || selectedPost.topic,
     source_text: articleText,
     status: "draft" as const,

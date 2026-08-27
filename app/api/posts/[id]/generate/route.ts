@@ -4,6 +4,7 @@ import { generateCompleteBlogPost } from "@/lib/llm/content-engine";
 import { captionImgflipMeme, listImgflipTemplates } from "@/lib/image/imgflip";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { fetchArticleText } from "@/lib/article";
+import { attachBlogLinkToLinkedInPost } from "@/lib/linkedin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export const maxDuration = 60;
  * - Analisi Critica approfondita
  * - Takeaway pratico
  * - Sondaggio per la community
- * - Testo pronto per LinkedIn
+ * - Testo pronto per LinkedIn (formato corto con link blog)
  * Cambia lo status da 'pending' -> 'draft'.
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -84,7 +85,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       poll_question: output.poll.question,
       poll_options: pollOptions,
       sponsored_card: sponsoredCard,
-      generated_post: output.linkedin_post,
+      generated_post: attachBlogLinkToLinkedInPost(output.linkedin_post, id),
       status: "draft" as const,
       is_read: false,
       ...(enriched ? { source_text: articleText } : {}),

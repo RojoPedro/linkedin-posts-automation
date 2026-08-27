@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
-import { publishLinkedInPost } from "@/lib/linkedin";
+import { publishLinkedInPost, attachBlogLinkToLinkedInPost } from "@/lib/linkedin";
 import { isAuthenticated } from "@/lib/dashboard-auth";
 import { composeFinalImage } from "@/lib/image/compose";
 import { fetchImgflipBytes } from "@/lib/image/imgflip";
@@ -44,10 +44,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "post already published" }, { status: 400 });
   }
 
-  const text = parsed.data.text ?? post.generated_post;
-  if (!text) {
+  const rawText = parsed.data.text ?? post.generated_post;
+  if (!rawText) {
     return NextResponse.json({ error: "no text to publish" }, { status: 400 });
   }
+
+  // Assicura che il post LinkedIn termini con il link diretto all'analisi sul blog
+  const text = attachBlogLinkToLinkedInPost(rawText, id);
 
   // Se header + meme entrambi presenti, compose immagine finale e attach.
   // Se manca uno dei due, pubblica solo testo (graceful degradation).
