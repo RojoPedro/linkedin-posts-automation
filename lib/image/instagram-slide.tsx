@@ -306,7 +306,6 @@ export function SlideJsx({
   themeType: InstagramTheme;
   textureType: InstagramTexture;
 }): React.ReactElement {
-  // Support per-slide theme & texture overrides
   const effectiveThemeType = slide.theme ?? themeType;
   const effectiveTextureType = slide.texture ?? textureType;
   const theme = THEMES[effectiveThemeType] ?? THEMES.light;
@@ -377,7 +376,7 @@ export function SlideJsx({
             justifyContent: "space-between",
           }}
         >
-          {/* Centered Main Title with Offset & Font Size support */}
+          {/* Centered Main Title */}
           <div
             style={{
               display: "flex",
@@ -385,12 +384,11 @@ export function SlideJsx({
               justifyContent: "center",
               textAlign: "center",
               width: "100%",
-              fontSize: slide.title_font_size ?? (titleWords.length > 10 ? 58 : 68),
+              fontSize: titleWords.length > 10 ? 58 : 68,
               fontWeight: 900,
               lineHeight: 1.14,
               letterSpacing: -2,
               marginBottom: 16,
-              transform: slide.title_offset_y ? `translateY(${slide.title_offset_y}px)` : undefined,
             }}
           >
             {titleWords.map((w, i) => (
@@ -407,7 +405,7 @@ export function SlideJsx({
             ))}
           </div>
 
-          {/* Meme Container without side bands (direct image with shadow and border + content offset) */}
+          {/* Meme Container without side bands */}
           {slide.meme_url ? (
             <div
               style={{
@@ -416,7 +414,6 @@ export function SlideJsx({
                 alignItems: "center",
                 flex: 1,
                 width: "100%",
-                transform: slide.content_offset_y ? `translateY(${slide.content_offset_y}px)` : undefined,
               }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -522,7 +519,7 @@ export function SlideJsx({
             paddingTop: 16,
           }}
         >
-          {/* Centered Title positioned towards top with offset */}
+          {/* Centered Title positioned towards top */}
           <div
             style={{
               display: "flex",
@@ -530,12 +527,11 @@ export function SlideJsx({
               justifyContent: "center",
               textAlign: "center",
               width: "100%",
-              fontSize: slide.title_font_size ?? 60,
+              fontSize: 60,
               fontWeight: 900,
               lineHeight: 1.15,
               letterSpacing: -2,
               marginBottom: 44,
-              transform: slide.title_offset_y ? `translateY(${slide.title_offset_y}px)` : undefined,
             }}
           >
             {titleWords.map((w, i) => (
@@ -552,13 +548,12 @@ export function SlideJsx({
             ))}
           </div>
 
-          {/* Narrative Body Text & Cards with content offset */}
+          {/* Narrative Body Text */}
           <div
             style={{
               display: "flex",
               flexDirection: "column",
               flex: 1,
-              transform: slide.content_offset_y ? `translateY(${slide.content_offset_y}px)` : undefined,
             }}
           >
             <div
@@ -640,7 +635,7 @@ export function SlideJsx({
             paddingTop: 16,
           }}
         >
-          {/* Centered Title positioned towards top with offset */}
+          {/* Centered Title positioned towards top */}
           <div
             style={{
               display: "flex",
@@ -648,12 +643,11 @@ export function SlideJsx({
               justifyContent: "center",
               textAlign: "center",
               width: "100%",
-              fontSize: slide.title_font_size ?? 58,
+              fontSize: 58,
               fontWeight: 900,
               lineHeight: 1.15,
               letterSpacing: -1.8,
               marginBottom: 40,
-              transform: slide.title_offset_y ? `translateY(${slide.title_offset_y}px)` : undefined,
             }}
           >
             {titleWords.map((w, i) => (
@@ -675,7 +669,6 @@ export function SlideJsx({
               display: "flex",
               flexDirection: "column",
               flex: 1,
-              transform: slide.content_offset_y ? `translateY(${slide.content_offset_y}px)` : undefined,
             }}
           >
             {/* Metric / Stat Big Highlight */}
@@ -849,12 +842,11 @@ export function SlideJsx({
               justifyContent: "center",
               textAlign: "center",
               width: "100%",
-              fontSize: slide.title_font_size ?? 58,
+              fontSize: 58,
               fontWeight: 900,
               lineHeight: 1.15,
               letterSpacing: -1.8,
               marginBottom: 44,
-              transform: slide.title_offset_y ? `translateY(${slide.title_offset_y}px)` : undefined,
             }}
           >
             {titleWords.map((w, i) => (
@@ -871,13 +863,12 @@ export function SlideJsx({
             ))}
           </div>
 
-          {/* Point cards with content offset */}
+          {/* Point cards */}
           <div
             style={{
               display: "flex",
               flexDirection: "column",
               gap: 24,
-              transform: slide.content_offset_y ? `translateY(${slide.content_offset_y}px)` : undefined,
             }}
           >
             {(slide.points ?? []).map((pt, idx) => (
@@ -977,12 +968,11 @@ export function SlideJsx({
               justifyContent: "center",
               textAlign: "center",
               width: "100%",
-              fontSize: slide.title_font_size ?? 58,
+              fontSize: 58,
               fontWeight: 900,
               lineHeight: 1.15,
               letterSpacing: -1.8,
               marginBottom: 44,
-              transform: slide.title_offset_y ? `translateY(${slide.title_offset_y}px)` : undefined,
             }}
           >
             {titleWords.map((w, i) => (
@@ -999,7 +989,7 @@ export function SlideJsx({
             ))}
           </div>
 
-          {/* Big Spotlight Takeaway Card with content offset */}
+          {/* Big Spotlight Takeaway Card */}
           <div
             style={{
               display: "flex",
@@ -1012,7 +1002,6 @@ export function SlideJsx({
               borderRadius: "0 26px 26px 0",
               padding: "44px 44px",
               boxShadow: "0 12px 30px rgba(0,0,0,0.06)",
-              transform: slide.content_offset_y ? `translateY(${slide.content_offset_y}px)` : undefined,
             }}
           >
             <div
@@ -1068,7 +1057,6 @@ export function SlideJsx({
             justifyContent: "center",
             textAlign: "center",
             flex: 1,
-            transform: slide.content_offset_y ? `translateY(${slide.content_offset_y}px)` : undefined,
           }}
         >
           {/* Hero large Logo */}
@@ -1092,7 +1080,7 @@ export function SlideJsx({
             out
           </div>
 
-          {/* Outro headline (Centered) with offset */}
+          {/* Outro headline (Centered) */}
           <div
             style={{
               display: "flex",
@@ -1100,12 +1088,11 @@ export function SlideJsx({
               justifyContent: "center",
               textAlign: "center",
               width: "100%",
-              fontSize: slide.title_font_size ?? 54,
+              fontSize: 54,
               fontWeight: 900,
               lineHeight: 1.15,
               letterSpacing: -1.8,
               marginBottom: 18,
-              transform: slide.title_offset_y ? `translateY(${slide.title_offset_y}px)` : undefined,
             }}
           >
             {titleWords.map((w, i) => (
