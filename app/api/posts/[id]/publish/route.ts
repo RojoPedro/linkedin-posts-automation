@@ -7,6 +7,8 @@ import { composeFinalImage } from "@/lib/image/compose";
 import { fetchImgflipBytes } from "@/lib/image/imgflip";
 import { getBlogPost } from "@/lib/blog";
 import { broadcastDailyNewsletter } from "@/lib/email/dispatcher";
+import { publishInstagramCarousel } from "@/lib/instagram/publish";
+import type { InstagramCarousel } from "@/lib/types/database";
 import sizeOf from "image-size";
 
 export const runtime = "nodejs";
@@ -33,7 +35,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, generated_post, status, header_title, header_subtitle, meme_image_url")
+    .select("id, generated_post, status, header_title, header_subtitle, meme_image_url, instagram_carousel")
     .eq("id", id)
     .single();
 
@@ -105,6 +107,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
 
+    // Pubblicazione automatica Carosello su Instagram (se carosello presente)
+    let instagramResult = undefined;
+    if (post.instagram_carousel) {
+      try {
+        const igRes = await publishInstagramCarousel({
+          postId: id,
+          carousel: post.instagram_carousel as InstagramCarousel,
+        });
+        instagramResult = igRes;
+        if (igRes.published && igRes.instagram_post_id) {
+          await supabase
+            .from("posts")
+            .update({ instagram_post_id: igRes.instagram_post_id })
+            .eq("id", id);
+        }
+      } catch (igError) {
+        console.warn("Instagram publishing warning:", igError);
+      }
+    }
+
     try {
       const { revalidatePath, revalidateTag } = await import("next/cache");
       revalidateTag("published_posts");
@@ -113,7 +135,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       // noop
     }
 
-    return NextResponse.json({ ok: true, urn });
+    return NextResponse.json({ ok: true, urn, instagram: instagramResult });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : String(err) },

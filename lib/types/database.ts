@@ -61,6 +61,7 @@ type PostsRow = {
   sponsored_card: SponsoredCard | null;
   // Instagram Carousel
   instagram_carousel: InstagramCarousel | null;
+  instagram_post_id: string | null;
 };
 
 export type InstagramTheme = "light" | "dark" | "royal";
