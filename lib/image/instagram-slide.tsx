@@ -646,6 +646,7 @@ export function SlideJsx({
               {slide.comparison.tag && (
                 <div
                   style={{
+                    display: "flex",
                     fontSize: 18,
                     fontWeight: 800,
                     color: theme.accentPurple,
@@ -654,7 +655,7 @@ export function SlideJsx({
                     marginBottom: 2,
                   }}
                 >
-                  🥊 {slide.comparison.tag}
+                  {`🥊 ${slide.comparison.tag}`}
                 </div>
               )}
               <div style={{ display: "flex", gap: 16 }}>
@@ -719,8 +720,9 @@ export function SlideJsx({
                 boxShadow: "0 8px 24px rgba(0,0,0,0.04)",
               }}
             >
-              <span
+              <div
                 style={{
+                  display: "flex",
                   fontSize: 18,
                   fontWeight: 800,
                   color: theme.accentBlue,
@@ -730,7 +732,7 @@ export function SlideJsx({
                 }}
               >
                 {slide.insight.badge || "⚡ IN PAROLE POVERE"}
-              </span>
+              </div>
               <div style={{ display: "flex", flexWrap: "wrap", fontSize: 28, lineHeight: 1.48, color: theme.fg }}>
                 {parseFormattedText(slide.insight.text, theme).map((w, i) => (
                   <span key={i} style={{ color: w.color, fontWeight: w.isBold ? 700 : 400, marginRight: "0.24em" }}>
@@ -841,6 +843,7 @@ export function SlideJsx({
             >
               <div
                 style={{
+                  display: "flex",
                   fontSize: 88,
                   fontWeight: 900,
                   color: theme.accentPurple,
@@ -853,6 +856,7 @@ export function SlideJsx({
               </div>
               <div
                 style={{
+                  display: "flex",
                   fontSize: 30,
                   fontWeight: 700,
                   color: theme.fg,
@@ -862,7 +866,7 @@ export function SlideJsx({
                 {slide.chart.metric_label}
               </div>
               {slide.chart.metric_subtext && (
-                <div style={{ fontSize: 23, color: theme.muted }}>
+                <div style={{ display: "flex", fontSize: 23, color: theme.muted }}>
                   {slide.chart.metric_subtext}
                 </div>
               )}
@@ -1158,6 +1162,7 @@ export function SlideJsx({
           >
             <div
               style={{
+                display: "flex",
                 fontSize: 22,
                 fontWeight: 700,
                 color: theme.accentPurple,
@@ -1310,6 +1315,7 @@ export function SlideJsx({
           >
             <div
               style={{
+                display: "flex",
                 fontSize: 30,
                 fontWeight: 800,
                 color: theme.fg,
@@ -1320,6 +1326,7 @@ export function SlideJsx({
             </div>
             <div
               style={{
+                display: "flex",
                 fontSize: 22,
                 color: theme.muted,
                 marginBottom: 16,
@@ -1329,6 +1336,7 @@ export function SlideJsx({
             </div>
             <div
               style={{
+                display: "flex",
                 fontSize: 22,
                 fontWeight: 700,
                 color: theme.accentBlue,
