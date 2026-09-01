@@ -214,10 +214,11 @@ export async function generateCanvaVectorPdf(args: {
         }
 
         // =================================================================
-        // SLIDE 2: TEXT / STORY
+        // SLIDE 2: TEXT / STORY (Optically Centered)
         // =================================================================
         else if (slide.type === "text") {
-          const titleY = 140;
+          const hasWidget = slide.quote || slide.comparison || slide.insight || slide.subtitle;
+          const titleY = hasWidget ? 220 : 360;
           doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(58).text(
             slide.title.replace(/\[\[|\]\]/g, ""),
             72,
@@ -226,62 +227,58 @@ export async function generateCanvaVectorPdf(args: {
           );
 
           // Body text
+          const bodyY = hasWidget ? 350 : 500;
           if (slide.body) {
             doc.fillColor(colors.fg).font("Helvetica").fontSize(34).text(
               slide.body.replace(/\*\*/g, ""),
               72,
-              280,
+              bodyY,
               { width: 936, align: "left", lineGap: 16 }
             );
           }
 
           // Bottom visual widgets (Quote, Comparison, Insight or Subtitle)
+          const widgetY = 680;
           if (slide.quote) {
-            const quoteY = 860;
-            doc.roundedRect(72, quoteY, 936, 260, 20).fillAndStroke(colors.cardBg, colors.cardBorder);
-            doc.roundedRect(104, quoteY + 28, 40, 40, 20).fill(colors.accentPurple);
-            doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(18).text("💬", 104, quoteY + 38, { width: 40, align: "center" });
-            doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(26).text(slide.quote.author, 160, quoteY + 28);
+            doc.roundedRect(72, widgetY, 936, 260, 20).fillAndStroke(colors.cardBg, colors.cardBorder);
+            doc.roundedRect(104, widgetY + 28, 40, 40, 20).fill(colors.accentPurple);
+            doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(18).text("💬", 104, widgetY + 38, { width: 40, align: "center" });
+            doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(26).text(slide.quote.author, 160, widgetY + 28);
             if (slide.quote.handle) {
-              doc.fillColor(colors.accentBlue).font("Helvetica").fontSize(20).text(slide.quote.handle, 160, quoteY + 58);
+              doc.fillColor(colors.accentBlue).font("Helvetica").fontSize(20).text(slide.quote.handle, 160, widgetY + 58);
             }
             doc.fillColor(colors.fg).font("Helvetica").fontSize(26).text(
               slide.quote.text.replace(/\*\*/g, ""),
               104,
-              quoteY + 95,
+              widgetY + 95,
               { width: 872, lineGap: 8 }
             );
           } else if (slide.comparison) {
-            const compY = 880;
             const halfW = (936 - 20) / 2;
-            // Left Pill
-            doc.roundedRect(72, compY, halfW, 240, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
-            doc.rect(72, compY, halfW, 6).fill(colors.muted);
-            doc.fillColor(colors.muted).font("Helvetica-Bold").fontSize(20).text(slide.comparison.left_label, 96, compY + 28);
-            doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(26).text(slide.comparison.left_value, 96, compY + 70, { width: halfW - 48, lineGap: 6 });
+            doc.roundedRect(72, widgetY, halfW, 240, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
+            doc.rect(72, widgetY, halfW, 6).fill(colors.muted);
+            doc.fillColor(colors.muted).font("Helvetica-Bold").fontSize(20).text(slide.comparison.left_label, 96, widgetY + 28);
+            doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(26).text(slide.comparison.left_value, 96, widgetY + 70, { width: halfW - 48, lineGap: 6 });
 
-            // Right Pill
             const rightX = 72 + halfW + 20;
-            doc.roundedRect(rightX, compY, halfW, 240, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
-            doc.rect(rightX, compY, halfW, 6).fill(colors.accentPurple);
-            doc.fillColor(colors.accentPurple).font("Helvetica-Bold").fontSize(20).text(slide.comparison.right_label, rightX + 24, compY + 28);
-            doc.fillColor(colors.accentBlue).font("Helvetica-Bold").fontSize(26).text(slide.comparison.right_value, rightX + 24, compY + 70, { width: halfW - 48, lineGap: 6 });
+            doc.roundedRect(rightX, widgetY, halfW, 240, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
+            doc.rect(rightX, widgetY, halfW, 6).fill(colors.accentPurple);
+            doc.fillColor(colors.accentPurple).font("Helvetica-Bold").fontSize(20).text(slide.comparison.right_label, rightX + 24, widgetY + 28);
+            doc.fillColor(colors.accentBlue).font("Helvetica-Bold").fontSize(26).text(slide.comparison.right_value, rightX + 24, widgetY + 70, { width: halfW - 48, lineGap: 6 });
           } else if (slide.insight) {
-            const pillY = 920;
-            doc.roundedRect(72, pillY, 936, 200, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
-            doc.rect(72, pillY, 8, 200).fill(colors.accentBlue);
-            doc.fillColor(colors.accentBlue).font("Helvetica-Bold").fontSize(20).text(slide.insight.badge || "⚡ IN PAROLE POVERE", 104, pillY + 24);
+            doc.roundedRect(72, widgetY, 936, 200, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
+            doc.rect(72, widgetY, 8, 200).fill(colors.accentBlue);
+            doc.fillColor(colors.accentBlue).font("Helvetica-Bold").fontSize(20).text(slide.insight.badge || "⚡ IN PAROLE POVERE", 104, widgetY + 24);
             doc.fillColor(colors.fg).font("Helvetica").fontSize(26).text(
               slide.insight.text.replace(/\*\*/g, ""),
               104,
-              pillY + 60,
+              widgetY + 60,
               { width: 880, lineGap: 8 }
             );
           } else if (slide.subtitle) {
-            const pillY = 960;
-            doc.roundedRect(72, pillY, 936, 160, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
-            doc.rect(72, pillY, 8, 160).fill(colors.accentBlue);
-            doc.fillColor(colors.muted).font("Helvetica").fontSize(26).text(`💡 ${slide.subtitle}`, 104, pillY + 36, {
+            doc.roundedRect(72, widgetY, 936, 160, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
+            doc.rect(72, widgetY, 8, 160).fill(colors.accentBlue);
+            doc.fillColor(colors.muted).font("Helvetica").fontSize(26).text(`💡 ${slide.subtitle}`, 104, widgetY + 36, {
               width: 880,
               lineGap: 6,
             });
@@ -289,10 +286,10 @@ export async function generateCanvaVectorPdf(args: {
         }
 
         // =================================================================
-        // SLIDE 3: CHART / METRIC
+        // SLIDE 3: CHART / METRIC (Optically Centered)
         // =================================================================
         else if (slide.type === "chart") {
-          const titleY = 140;
+          const titleY = 240;
           doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(56).text(
             slide.title.replace(/\[\[|\]\]/g, ""),
             72,
@@ -302,31 +299,32 @@ export async function generateCanvaVectorPdf(args: {
 
           if (slide.chart?.metric_value) {
             // Big metric card
-            doc.roundedRect(72, 280, 936, 260, 24).fillAndStroke(colors.cardBg, colors.cardBorder);
+            const metricY = 380;
+            doc.roundedRect(72, metricY, 936, 260, 24).fillAndStroke(colors.cardBg, colors.cardBorder);
             doc.fillColor(colors.accentPurple).font("Helvetica-Bold").fontSize(84).text(
               slide.chart.metric_value,
               72,
-              310,
+              metricY + 30,
               { width: 936, align: "center" }
             );
             doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(28).text(
               slide.chart.metric_label || "",
               72,
-              415,
+              metricY + 135,
               { width: 936, align: "center" }
             );
             if (slide.chart.metric_subtext) {
               doc.fillColor(colors.muted).font("Helvetica").fontSize(22).text(
                 slide.chart.metric_subtext,
                 72,
-                460,
+                metricY + 180,
                 { width: 936, align: "center" }
               );
             }
           }
 
           if (slide.chart?.items && slide.chart.items.length > 0) {
-            const chartY = slide.chart.metric_value ? 580 : 300;
+            const chartY = slide.chart.metric_value ? 660 : 380;
             doc.roundedRect(72, chartY, 936, 320, 24).fillAndStroke(colors.cardBg, colors.cardBorder);
             
             slide.chart.items.forEach((item, itemIdx) => {
@@ -348,20 +346,21 @@ export async function generateCanvaVectorPdf(args: {
           }
 
           if (slide.body) {
+            const bodyY = slide.chart?.metric_value ? 680 : 740;
             doc.fillColor(colors.muted).font("Helvetica").fontSize(26).text(
               slide.body.replace(/\*\*/g, ""),
               72,
-              1000,
+              bodyY,
               { width: 936, align: "center", lineGap: 8 }
             );
           }
         }
 
         // =================================================================
-        // SLIDE 4: POINT / COMPARISON
+        // SLIDE 4: POINT / COMPARISON (Optically Centered)
         // =================================================================
         else if (slide.type === "point") {
-          const titleY = 140;
+          const titleY = 240;
           doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(56).text(
             slide.title.replace(/\[\[|\]\]/g, ""),
             72,
@@ -370,8 +369,8 @@ export async function generateCanvaVectorPdf(args: {
           );
 
           (slide.points ?? []).forEach((pt, pIdx) => {
-            const cardY = 280 + pIdx * 280;
-            doc.roundedRect(72, cardY, 936, 240, 22).fillAndStroke(colors.cardBg, colors.cardBorder);
+            const cardY = 380 + pIdx * 270;
+            doc.roundedRect(72, cardY, 936, 230, 22).fillAndStroke(colors.cardBg, colors.cardBorder);
 
             // Number badge
             const badgeColor = pIdx === 0 ? colors.accentPurple : colors.accentBlue;
@@ -397,10 +396,10 @@ export async function generateCanvaVectorPdf(args: {
         }
 
         // =================================================================
-        // SLIDE 5: TAKEAWAY
+        // SLIDE 5: TAKEAWAY (Optically Centered)
         // =================================================================
         else if (slide.type === "takeaway") {
-          const titleY = 140;
+          const titleY = 280;
           doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(56).text(
             slide.title.replace(/\[\[|\]\]/g, ""),
             72,
@@ -408,16 +407,17 @@ export async function generateCanvaVectorPdf(args: {
             { width: 936, align: "center", lineGap: 6 }
           );
 
-          // Card
-          const cardY = 360;
-          doc.roundedRect(72, cardY, 936, 480, 24).fillAndStroke(colors.cardBg, colors.cardBorder);
-          doc.rect(72, cardY, 10, 480).fill(colors.accentPurple);
+          const cardY = 440;
+          doc.roundedRect(72, cardY, 936, 320, 26).fillAndStroke(colors.cardBg, colors.cardBorder);
+          doc.rect(72, cardY, 10, 320).fill(colors.accentPurple);
 
-          doc.fillColor(colors.accentPurple).font("Helvetica-Bold").fontSize(22).text("💡 INSIGHT CHIAVE", 112, cardY + 44);
-          doc.fillColor(colors.fg).font("Helvetica").fontSize(34).text(
-            (slide.takeaway || slide.subtitle || "").replace(/\*\*/g, ""),
+          doc.fillColor(colors.accentPurple).font("Helvetica-Bold").fontSize(22).text("💡 INSIGHT CHIAVE", 112, cardY + 36);
+
+          const takeawayText = slide.takeaway || slide.subtitle || slide.body || "";
+          doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(34).text(
+            takeawayText.replace(/\*\*/g, ""),
             112,
-            cardY + 110,
+            cardY + 80,
             { width: 856, lineGap: 14 }
           );
         }

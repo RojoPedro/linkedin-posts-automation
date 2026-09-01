@@ -513,18 +513,19 @@ export function SlideJsx({
       )}
 
       {/* ================================================================= */}
-      {/* 2. TEXT / STORY SLIDE (Top Title + Body + Bottom Highlight) */}
+      {/* 2. TEXT / STORY SLIDE (Centered Vertical Optical Balance) */}
       {/* ================================================================= */}
       {slide.type === "text" && (
         <div
           style={{
             display: "flex",
             flexDirection: "column",
+            justifyContent: "center",
             flex: 1,
-            paddingTop: 16,
+            width: "100%",
           }}
         >
-          {/* Centered Title positioned towards top */}
+          {/* Centered Title */}
           <div
             style={{
               display: "flex",
@@ -536,7 +537,7 @@ export function SlideJsx({
               fontWeight: 900,
               lineHeight: 1.15,
               letterSpacing: -2,
-              marginBottom: 44,
+              marginBottom: 36,
             }}
           >
             {titleWords.map((w, i) => (
@@ -557,28 +558,218 @@ export function SlideJsx({
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              flex: 1,
+              flexWrap: "wrap",
+              fontSize: 34,
+              lineHeight: 1.62,
+              color: theme.fg,
+              marginBottom: slide.quote || slide.comparison || slide.insight || slide.subtitle ? 28 : 0,
             }}
           >
+            {parseFormattedText(slide.body || slide.subtitle || "", theme).map(
+              (w, i) => (
+                <span
+                  key={i}
+                  style={{
+                    color: w.color,
+                    fontWeight: w.isBold ? 700 : 400,
+                    marginRight: "0.26em",
+                  }}
+                >
+                  {w.text}
+                </span>
+              ),
+            )}
+          </div>
+
+          {/* 1. Quote / Tweet Card */}
+          {slide.quote && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                backgroundColor: theme.cardBg,
+                border: `2px solid ${theme.cardBorder}`,
+                borderRadius: 24,
+                padding: "30px 34px",
+                marginTop: 16,
+                boxShadow: "0 10px 30px rgba(0,0,0,0.04)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 9999,
+                    backgroundColor: theme.accentPurple,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "white",
+                    fontWeight: 900,
+                    fontSize: 20,
+                  }}
+                >
+                  💬
+                </div>
+                <div style={{ display: "flex", flexDirection: "column" }}>
+                  <span style={{ fontSize: 24, fontWeight: 800, color: theme.fg }}>
+                    {slide.quote.author}
+                  </span>
+                  {slide.quote.handle && (
+                    <span style={{ fontSize: 20, color: theme.accentBlue, fontWeight: 600 }}>
+                      {slide.quote.handle}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", fontSize: 28, lineHeight: 1.48, color: theme.fg }}>
+                {parseFormattedText(slide.quote.text, theme).map((w, i) => (
+                  <span key={i} style={{ color: w.color, fontWeight: w.isBold ? 700 : 400, marginRight: "0.24em" }}>
+                    {w.text}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 2. Dual Comparison Widget */}
+          {slide.comparison && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 12,
+                marginTop: 16,
+              }}
+            >
+              {slide.comparison.tag && (
+                <div
+                  style={{
+                    fontSize: 18,
+                    fontWeight: 800,
+                    color: theme.accentPurple,
+                    textTransform: "uppercase",
+                    letterSpacing: 1.5,
+                    marginBottom: 2,
+                  }}
+                >
+                  🥊 {slide.comparison.tag}
+                </div>
+              )}
+              <div style={{ display: "flex", gap: 16 }}>
+                <div
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    backgroundColor: theme.cardBg,
+                    border: `2px solid ${theme.cardBorder}`,
+                    borderTop: `5px solid ${theme.muted}`,
+                    borderRadius: 20,
+                    padding: "24px 28px",
+                  }}
+                >
+                  <span style={{ fontSize: 20, fontWeight: 700, color: theme.muted, marginBottom: 8 }}>
+                    {slide.comparison.left_label}
+                  </span>
+                  <span style={{ fontSize: 28, fontWeight: 800, color: theme.fg, lineHeight: 1.3 }}>
+                    {slide.comparison.left_value}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    backgroundColor: theme.cardBg,
+                    border: `2px solid ${theme.cardBorder}`,
+                    borderTop: `5px solid ${theme.accentPurple}`,
+                    borderRadius: 20,
+                    padding: "24px 28px",
+                    boxShadow: "0 8px 24px rgba(124, 58, 237, 0.08)",
+                  }}
+                >
+                  <span style={{ fontSize: 20, fontWeight: 700, color: theme.accentPurple, marginBottom: 8 }}>
+                    {slide.comparison.right_label}
+                  </span>
+                  <span style={{ fontSize: 28, fontWeight: 800, color: theme.accentBlue, lineHeight: 1.3 }}>
+                    {slide.comparison.right_value}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 3. Insight / In Parole Povere Widget */}
+          {slide.insight && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                backgroundColor: theme.cardBg,
+                borderLeft: `8px solid ${theme.accentBlue}`,
+                borderTop: `2px solid ${theme.cardBorder}`,
+                borderRight: `2px solid ${theme.cardBorder}`,
+                borderBottom: `2px solid ${theme.cardBorder}`,
+                borderRadius: "0 22px 22px 0",
+                padding: "28px 34px",
+                marginTop: 16,
+                boxShadow: "0 8px 24px rgba(0,0,0,0.04)",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 18,
+                  fontWeight: 800,
+                  color: theme.accentBlue,
+                  textTransform: "uppercase",
+                  letterSpacing: 1.2,
+                  marginBottom: 8,
+                }}
+              >
+                {slide.insight.badge || "⚡ IN PAROLE POVERE"}
+              </span>
+              <div style={{ display: "flex", flexWrap: "wrap", fontSize: 28, lineHeight: 1.48, color: theme.fg }}>
+                {parseFormattedText(slide.insight.text, theme).map((w, i) => (
+                  <span key={i} style={{ color: w.color, fontWeight: w.isBold ? 700 : 400, marginRight: "0.24em" }}>
+                    {w.text}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 4. Subtitle Fallback Pill */}
+          {!slide.quote && !slide.comparison && !slide.insight && slide.subtitle && slide.body && (
             <div
               style={{
                 display: "flex",
                 flexWrap: "wrap",
-                fontSize: 34,
-                lineHeight: 1.62,
-                color: theme.fg,
-                marginBottom: 40,
+                alignItems: "center",
+                backgroundColor: theme.cardBg,
+                borderLeft: `6px solid ${theme.accentBlue}`,
+                borderTop: `2px solid ${theme.cardBorder}`,
+                borderRight: `2px solid ${theme.cardBorder}`,
+                borderBottom: `2px solid ${theme.cardBorder}`,
+                borderRadius: "0 22px 22px 0",
+                padding: "24px 30px",
+                fontSize: 27,
+                lineHeight: 1.45,
+                color: theme.muted,
+                marginTop: 16,
               }}
             >
-              {parseFormattedText(slide.body || slide.subtitle || "", theme).map(
+              <span style={{ marginRight: 10 }}>💡</span>
+              {parseFormattedText(slide.subtitle, theme, theme.muted).map(
                 (w, i) => (
                   <span
                     key={i}
                     style={{
                       color: w.color,
                       fontWeight: w.isBold ? 700 : 400,
-                      marginRight: "0.26em",
+                      marginRight: "0.24em",
                     }}
                   >
                     {w.text}
@@ -586,225 +777,24 @@ export function SlideJsx({
                 ),
               )}
             </div>
-
-            {/* 1. Quote / Tweet Card */}
-            {slide.quote && (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  backgroundColor: theme.cardBg,
-                  border: `2px solid ${theme.cardBorder}`,
-                  borderRadius: 24,
-                  padding: "30px 34px",
-                  marginTop: "auto",
-                  marginBottom: 16,
-                  boxShadow: "0 10px 30px rgba(0,0,0,0.04)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 9999,
-                      backgroundColor: theme.accentPurple,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "white",
-                      fontWeight: 900,
-                      fontSize: 20,
-                    }}
-                  >
-                    💬
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column" }}>
-                    <span style={{ fontSize: 24, fontWeight: 800, color: theme.fg }}>
-                      {slide.quote.author}
-                    </span>
-                    {slide.quote.handle && (
-                      <span style={{ fontSize: 20, color: theme.accentBlue, fontWeight: 600 }}>
-                        {slide.quote.handle}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", fontSize: 28, lineHeight: 1.48, color: theme.fg }}>
-                  {parseFormattedText(slide.quote.text, theme).map((w, i) => (
-                    <span key={i} style={{ color: w.color, fontWeight: w.isBold ? 700 : 400, marginRight: "0.24em" }}>
-                      {w.text}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 2. Dual Comparison Widget */}
-            {slide.comparison && (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 12,
-                  marginTop: "auto",
-                  marginBottom: 16,
-                }}
-              >
-                {slide.comparison.tag && (
-                  <div
-                    style={{
-                      fontSize: 18,
-                      fontWeight: 800,
-                      color: theme.accentPurple,
-                      textTransform: "uppercase",
-                      letterSpacing: 1.5,
-                      marginBottom: 2,
-                    }}
-                  >
-                    🥊 {slide.comparison.tag}
-                  </div>
-                )}
-                <div style={{ display: "flex", gap: 16 }}>
-                  <div
-                    style={{
-                      flex: 1,
-                      display: "flex",
-                      flexDirection: "column",
-                      backgroundColor: theme.cardBg,
-                      border: `2px solid ${theme.cardBorder}`,
-                      borderTop: `5px solid ${theme.muted}`,
-                      borderRadius: 20,
-                      padding: "24px 28px",
-                    }}
-                  >
-                    <span style={{ fontSize: 20, fontWeight: 700, color: theme.muted, marginBottom: 8 }}>
-                      {slide.comparison.left_label}
-                    </span>
-                    <span style={{ fontSize: 28, fontWeight: 800, color: theme.fg, lineHeight: 1.3 }}>
-                      {slide.comparison.left_value}
-                    </span>
-                  </div>
-
-                  <div
-                    style={{
-                      flex: 1,
-                      display: "flex",
-                      flexDirection: "column",
-                      backgroundColor: theme.cardBg,
-                      border: `2px solid ${theme.cardBorder}`,
-                      borderTop: `5px solid ${theme.accentPurple}`,
-                      borderRadius: 20,
-                      padding: "24px 28px",
-                      boxShadow: "0 8px 24px rgba(124, 58, 237, 0.08)",
-                    }}
-                  >
-                    <span style={{ fontSize: 20, fontWeight: 700, color: theme.accentPurple, marginBottom: 8 }}>
-                      {slide.comparison.right_label}
-                    </span>
-                    <span style={{ fontSize: 28, fontWeight: 800, color: theme.accentBlue, lineHeight: 1.3 }}>
-                      {slide.comparison.right_value}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 3. Insight / In Parole Povere Widget */}
-            {slide.insight && (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  backgroundColor: theme.cardBg,
-                  borderLeft: `8px solid ${theme.accentBlue}`,
-                  borderTop: `2px solid ${theme.cardBorder}`,
-                  borderRight: `2px solid ${theme.cardBorder}`,
-                  borderBottom: `2px solid ${theme.cardBorder}`,
-                  borderRadius: "0 22px 22px 0",
-                  padding: "28px 34px",
-                  marginTop: "auto",
-                  marginBottom: 16,
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.04)",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 18,
-                    fontWeight: 800,
-                    color: theme.accentBlue,
-                    textTransform: "uppercase",
-                    letterSpacing: 1.2,
-                    marginBottom: 8,
-                  }}
-                >
-                  {slide.insight.badge || "⚡ IN PAROLE POVERE"}
-                </span>
-                <div style={{ display: "flex", flexWrap: "wrap", fontSize: 28, lineHeight: 1.48, color: theme.fg }}>
-                  {parseFormattedText(slide.insight.text, theme).map((w, i) => (
-                    <span key={i} style={{ color: w.color, fontWeight: w.isBold ? 700 : 400, marginRight: "0.24em" }}>
-                      {w.text}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 4. Subtitle Fallback Pill */}
-            {!slide.quote && !slide.comparison && !slide.insight && slide.subtitle && slide.body && (
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  backgroundColor: theme.cardBg,
-                  borderLeft: `6px solid ${theme.accentBlue}`,
-                  borderTop: `2px solid ${theme.cardBorder}`,
-                  borderRight: `2px solid ${theme.cardBorder}`,
-                  borderBottom: `2px solid ${theme.cardBorder}`,
-                  borderRadius: "0 22px 22px 0",
-                  padding: "28px 34px",
-                  fontSize: 27,
-                  lineHeight: 1.45,
-                  color: theme.muted,
-                  marginTop: "auto",
-                  marginBottom: 20,
-                }}
-              >
-                <span style={{ marginRight: 10 }}>💡</span>
-                {parseFormattedText(slide.subtitle, theme, theme.muted).map(
-                  (w, i) => (
-                    <span
-                      key={i}
-                      style={{
-                        color: w.color,
-                        fontWeight: w.isBold ? 700 : 400,
-                        marginRight: "0.24em",
-                      }}
-                    >
-                      {w.text}
-                    </span>
-                  ),
-                )}
-              </div>
-            )}
-          </div>
+          )}
         </div>
       )}
 
       {/* ================================================================= */}
-      {/* 3. CHART / VISUAL DATA SLIDE (Top Title + Bar Chart / Big Metric) */}
+      {/* 3. CHART / VISUAL DATA SLIDE (Centered Vertical Optical Balance) */}
       {/* ================================================================= */}
       {slide.type === "chart" && (
         <div
           style={{
             display: "flex",
             flexDirection: "column",
+            justifyContent: "center",
             flex: 1,
-            paddingTop: 16,
+            width: "100%",
           }}
         >
-          {/* Centered Title positioned towards top */}
+          {/* Centered Title */}
           <div
             style={{
               display: "flex",
@@ -816,7 +806,7 @@ export function SlideJsx({
               fontWeight: 900,
               lineHeight: 1.15,
               letterSpacing: -1.8,
-              marginBottom: 40,
+              marginBottom: 36,
             }}
           >
             {titleWords.map((w, i) => (
@@ -833,174 +823,166 @@ export function SlideJsx({
             ))}
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              flex: 1,
-            }}
-          >
-            {/* Metric / Stat Big Highlight */}
-            {slide.chart?.metric_value && (
+          {/* Metric / Stat Big Highlight */}
+          {slide.chart?.metric_value && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                backgroundColor: theme.cardBg,
+                border: `2px solid ${theme.cardBorder}`,
+                borderRadius: 26,
+                padding: "36px 40px",
+                marginBottom: 24,
+                textAlign: "center",
+                boxShadow: "0 10px 25px rgba(0,0,0,0.04)",
+              }}
+            >
               <div
                 style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  backgroundColor: theme.cardBg,
-                  border: `2px solid ${theme.cardBorder}`,
-                  borderRadius: 26,
-                  padding: "36px 40px",
-                  marginBottom: 28,
-                  textAlign: "center",
-                  boxShadow: "0 10px 25px rgba(0,0,0,0.04)",
+                  fontSize: 88,
+                  fontWeight: 900,
+                  color: theme.accentPurple,
+                  letterSpacing: -3,
+                  lineHeight: 1,
+                  marginBottom: 10,
                 }}
               >
-                <div
-                  style={{
-                    fontSize: 88,
-                    fontWeight: 900,
-                    color: theme.accentPurple,
-                    letterSpacing: -3,
-                    lineHeight: 1,
-                    marginBottom: 10,
-                  }}
-                >
-                  {slide.chart.metric_value}
-                </div>
-                <div
-                  style={{
-                    fontSize: 30,
-                    fontWeight: 700,
-                    color: theme.fg,
-                    marginBottom: 6,
-                  }}
-                >
-                  {slide.chart.metric_label}
-                </div>
-                {slide.chart.metric_subtext && (
-                  <div style={{ fontSize: 23, color: theme.muted }}>
-                    {slide.chart.metric_subtext}
-                  </div>
-                )}
+                {slide.chart.metric_value}
               </div>
-            )}
-
-            {/* Visual Comparison Bar Chart */}
-            {slide.chart?.items && slide.chart.items.length > 0 && (
               <div
                 style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 20,
-                  backgroundColor: theme.cardBg,
-                  border: `2px solid ${theme.cardBorder}`,
-                  borderRadius: 24,
-                  padding: "32px 36px",
-                  marginBottom: 20,
+                  fontSize: 30,
+                  fontWeight: 700,
+                  color: theme.fg,
+                  marginBottom: 6,
                 }}
               >
-                {slide.chart.items.map((item, idx) => {
-                  const pct = item.percentage ?? 60;
-                  const isHl = item.highlight ?? idx === 0;
-                  return (
+                {slide.chart.metric_label}
+              </div>
+              {slide.chart.metric_subtext && (
+                <div style={{ fontSize: 23, color: theme.muted }}>
+                  {slide.chart.metric_subtext}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Visual Comparison Bar Chart */}
+          {slide.chart?.items && slide.chart.items.length > 0 && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 20,
+                backgroundColor: theme.cardBg,
+                border: `2px solid ${theme.cardBorder}`,
+                borderRadius: 24,
+                padding: "32px 36px",
+                marginBottom: 24,
+              }}
+            >
+              {slide.chart.items.map((item, idx) => {
+                const pct = item.percentage ?? 60;
+                const isHl = item.highlight ?? idx === 0;
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                    }}
+                  >
                     <div
-                      key={idx}
                       style={{
                         display: "flex",
-                        flexDirection: "column",
-                        gap: 10,
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        fontSize: 26,
+                        fontWeight: 600,
+                        color: theme.fg,
+                      }}
+                    >
+                      <span>{item.label}</span>
+                      <span
+                        style={{
+                          fontWeight: 800,
+                          color: isHl ? theme.accentPurple : theme.fg,
+                        }}
+                      >
+                        {item.value}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        width: "100%",
+                        height: 20,
+                        borderRadius: 9999,
+                        backgroundColor: theme.bg,
+                        border: `1.5px solid ${theme.cardBorder}`,
+                        overflow: "hidden",
+                        display: "flex",
                       }}
                     >
                       <div
                         style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          fontSize: 26,
-                          fontWeight: 600,
-                          color: theme.fg,
-                        }}
-                      >
-                        <span>{item.label}</span>
-                        <span
-                          style={{
-                            fontWeight: 800,
-                            color: isHl ? theme.accentPurple : theme.fg,
-                          }}
-                        >
-                          {item.value}
-                        </span>
-                      </div>
-
-                      <div
-                        style={{
-                          width: "100%",
-                          height: 20,
+                          width: `${Math.min(100, Math.max(8, pct))}%`,
+                          height: "100%",
                           borderRadius: 9999,
-                          backgroundColor: theme.bg,
-                          border: `1.5px solid ${theme.cardBorder}`,
-                          overflow: "hidden",
-                          display: "flex",
+                          backgroundColor: isHl ? theme.accentPurple : theme.accentBlue,
                         }}
-                      >
-                        <div
-                          style={{
-                            width: `${Math.min(100, Math.max(8, pct))}%`,
-                            height: "100%",
-                            borderRadius: 9999,
-                            backgroundColor: isHl ? theme.accentPurple : theme.accentBlue,
-                          }}
-                        />
-                      </div>
+                      />
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-            {slide.body && (
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  justifyContent: "center",
-                  textAlign: "center",
-                  fontSize: 26,
-                  color: theme.muted,
-                  lineHeight: 1.45,
-                  marginTop: "auto",
-                  marginBottom: 16,
-                }}
-              >
-                {parseFormattedText(slide.body, theme, theme.muted).map((w, i) => (
-                  <span
-                    key={i}
-                    style={{
-                      color: w.color,
-                      fontWeight: w.isBold ? 700 : 400,
-                      marginRight: "0.24em",
-                    }}
-                  >
-                    {w.text}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+          {slide.body && (
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "center",
+                textAlign: "center",
+                fontSize: 27,
+                color: theme.muted,
+                lineHeight: 1.48,
+                marginTop: 4,
+              }}
+            >
+              {parseFormattedText(slide.body, theme, theme.muted).map((w, i) => (
+                <span
+                  key={i}
+                  style={{
+                    color: w.color,
+                    fontWeight: w.isBold ? 700 : 400,
+                    marginRight: "0.24em",
+                  }}
+                >
+                  {w.text}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* ================================================================= */}
-      {/* 4. POINT / COMPARISON SLIDE (Top Title + 2 Cards) */}
+      {/* 4. POINT / COMPARISON SLIDE (Centered Vertical Optical Balance) */}
       {/* ================================================================= */}
       {slide.type === "point" && (
         <div
           style={{
             display: "flex",
             flexDirection: "column",
+            justifyContent: "center",
             flex: 1,
-            paddingTop: 16,
+            width: "100%",
           }}
         >
           {/* Centered Title */}
@@ -1015,7 +997,7 @@ export function SlideJsx({
               fontWeight: 900,
               lineHeight: 1.15,
               letterSpacing: -1.8,
-              marginBottom: 44,
+              marginBottom: 36,
             }}
           >
             {titleWords.map((w, i) => (
@@ -1118,15 +1100,16 @@ export function SlideJsx({
       )}
 
       {/* ================================================================= */}
-      {/* 5. TAKEAWAY SLIDE */}
+      {/* 5. TAKEAWAY SLIDE (Centered Vertical Optical Balance) */}
       {/* ================================================================= */}
       {slide.type === "takeaway" && (
         <div
           style={{
             display: "flex",
             flexDirection: "column",
+            justifyContent: "center",
             flex: 1,
-            paddingTop: 16,
+            width: "100%",
           }}
         >
           {/* Centered Title */}
@@ -1141,7 +1124,7 @@ export function SlideJsx({
               fontWeight: 900,
               lineHeight: 1.15,
               letterSpacing: -1.8,
-              marginBottom: 44,
+              marginBottom: 36,
             }}
           >
             {titleWords.map((w, i) => (
