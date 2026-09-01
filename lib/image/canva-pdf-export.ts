@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import sizeOf from "image-size";
 import type { InstagramCarousel, InstagramSlide, InstagramTheme } from "@/lib/types/database";
 
 const THEME_COLORS: Record<InstagramTheme, {
@@ -179,12 +180,27 @@ export async function generateCanvaVectorPdf(args: {
             : memeBuffer;
 
           if (currentMemeBuffer) {
+            let renderW = 920;
+            let renderH = 860;
+            try {
+              const dimensions = sizeOf(currentMemeBuffer);
+              if (dimensions.width && dimensions.height) {
+                const scale = Math.min(920 / dimensions.width, 880 / dimensions.height);
+                renderW = Math.round(dimensions.width * scale);
+                renderH = Math.round(dimensions.height * scale);
+              }
+            } catch (e) {
+              console.warn("sizeOf error in PDF export:", e);
+            }
+
             const memeBoxY = 280;
             const memeBoxH = 960;
-            doc.image(currentMemeBuffer, 80, memeBoxY, {
-              fit: [920, memeBoxH],
-              align: "center",
-              valign: "center",
+            const posX = (1080 - renderW) / 2;
+            const posY = memeBoxY + (memeBoxH - renderH) / 2;
+
+            doc.image(currentMemeBuffer, posX, posY, {
+              width: renderW,
+              height: renderH,
             });
           } else if (slide.subtitle) {
             // Box fallback se non c'è il meme

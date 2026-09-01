@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import React from "react";
+import sizeOf from "image-size";
 import type {
   InstagramSlide,
   InstagramTheme,
@@ -299,12 +300,14 @@ export function SlideJsx({
   totalSlides,
   themeType,
   textureType,
+  memeInfo,
 }: {
   slide: InstagramSlide;
   slideIndex: number;
   totalSlides: number;
   themeType: InstagramTheme;
   textureType: InstagramTexture;
+  memeInfo?: { dataUri?: string; width: number; height: number };
 }): React.ReactElement {
   const effectiveThemeType = slide.theme ?? themeType;
   const effectiveTextureType = slide.texture ?? textureType;
@@ -405,7 +408,7 @@ export function SlideJsx({
             ))}
           </div>
 
-          {/* Meme Container without side bands */}
+          {/* Meme Container with natural aspect ratio without stretching */}
           {slide.meme_url ? (
             <div
               style={{
@@ -418,11 +421,13 @@ export function SlideJsx({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={slide.meme_url}
+                src={memeInfo?.dataUri || slide.meme_url}
                 alt="Meme del giorno"
+                width={memeInfo?.width || 900}
+                height={memeInfo?.height || 750}
                 style={{
-                  maxWidth: 920,
-                  maxHeight: 820,
+                  width: memeInfo?.width || 900,
+                  height: memeInfo?.height || 750,
                   borderRadius: 22,
                   border: `2px solid ${theme.cardBorder}`,
                   boxShadow: "0 18px 45px rgba(0,0,0,0.12)",
@@ -1229,6 +1234,35 @@ export async function renderInstagramSlideImage(args: {
 }): Promise<Buffer> {
   const fonts = await loadFonts();
 
+  let memeInfo: { dataUri?: string; width: number; height: number } | undefined;
+  if (args.slide.type === "cover" && args.slide.meme_url) {
+    try {
+      const res = await fetch(args.slide.meme_url);
+      if (res.ok) {
+        const arrayBuf = await res.arrayBuffer();
+        const buffer = Buffer.from(arrayBuf);
+        const dimensions = sizeOf(buffer);
+        const MAX_W = 920;
+        const MAX_H = 860;
+        let w = MAX_W;
+        let h = 750;
+        if (dimensions.width && dimensions.height) {
+          const scale = Math.min(MAX_W / dimensions.width, MAX_H / dimensions.height);
+          w = Math.round(dimensions.width * scale);
+          h = Math.round(dimensions.height * scale);
+        }
+        const mime = dimensions.type === "png" ? "image/png" : "image/jpeg";
+        memeInfo = {
+          dataUri: `data:${mime};base64,${buffer.toString("base64")}`,
+          width: w,
+          height: h,
+        };
+      }
+    } catch (e) {
+      console.warn("Meme fetch/dimension failed:", e);
+    }
+  }
+
   const response = new ImageResponse(
     SlideJsx({
       slide: args.slide,
@@ -1236,6 +1270,7 @@ export async function renderInstagramSlideImage(args: {
       totalSlides: args.totalSlides,
       themeType: args.themeType,
       textureType: args.textureType,
+      memeInfo,
     }),
     {
       width: SLIDE_WIDTH,
