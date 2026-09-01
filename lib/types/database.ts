@@ -59,7 +59,65 @@ type PostsRow = {
   poll_question: string | null;
   poll_options: PollOption[] | null;
   sponsored_card: SponsoredCard | null;
+  // Instagram Carousel
+  instagram_carousel: InstagramCarousel | null;
 };
+
+export type InstagramTheme = "light" | "dark" | "royal";
+export type InstagramTexture = "clean" | "grid" | "dots" | "editorial-lines" | "aurora-mesh";
+export type InstagramSlideType = "cover" | "text" | "point" | "chart" | "takeaway" | "outro";
+
+export interface InstagramChartItem {
+  label: string;
+  value: string;
+  percentage?: number;
+  highlight?: boolean;
+}
+
+export interface InstagramChartData {
+  type: "bar" | "metric";
+  metric_value?: string;
+  metric_label?: string;
+  metric_subtext?: string;
+  items?: InstagramChartItem[];
+}
+
+export interface InstagramSlidePoint {
+  title: string;
+  description: string;
+}
+
+export interface InstagramSingleCta {
+  title: string;
+  subtitle?: string;
+  action_text?: string;
+}
+
+export interface InstagramSlide {
+  id: string;
+  type: InstagramSlideType;
+  title: string;
+  subtitle?: string;
+  body?: string;
+  points?: InstagramSlidePoint[];
+  chart?: InstagramChartData;
+  takeaway?: string;
+  cta?: InstagramSingleCta;
+  meme_url?: string;
+  theme?: InstagramTheme;
+  texture?: InstagramTexture;
+  title_offset_y?: number;
+  content_offset_y?: number;
+  title_font_size?: number;
+}
+
+export interface InstagramCarousel {
+  theme: InstagramTheme;
+  texture: InstagramTexture;
+  slides: InstagramSlide[];
+  caption: string;
+  hashtags: string[];
+}
 
 type LinkedinAuthRow = {
   id: number;

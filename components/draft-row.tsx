@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ImageSection, type ImageData } from "@/components/image-section";
+import { InstagramSection } from "@/components/instagram-section";
 import { TopicBadge } from "@/components/topic-badge";
+import type { InstagramCarousel } from "@/lib/types/database";
 
 export interface DraftPost {
   id: string;
@@ -18,6 +20,7 @@ export interface DraftPost {
   is_favorite: boolean;
   is_read: boolean;
   image: ImageData;
+  instagram_carousel?: InstagramCarousel | null;
   tldr?: string[] | null;
   critical_analysis?: string | null;
   takeaway?: string | null;
@@ -30,6 +33,7 @@ type ConfirmAction = "publish" | "delete" | null;
 export function DraftRow({ post }: { post: DraftPost }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
+  const [mediaTab, setMediaTab] = useState<"linkedin" | "instagram">("linkedin");
   // Textarea UNCONTROLLED (ref + defaultValue): un controlled value resetta
   // la undo-history nativa del browser ad ogni keystroke -> ctrl-z cancellava
   // lettera per lettera. Con uncontrolled l'undo torna parola-per-parola.
@@ -245,8 +249,45 @@ export function DraftRow({ post }: { post: DraftPost }) {
 
       {expanded && (
         <div className="mt-4 flex flex-col gap-4">
-          {/* Sezione VISUAL: header sx + meme dx, stacked al publish */}
-          <ImageSection postId={post.id} initial={post.image} />
+          {/* TAB SWITCHER: LinkedIn Visual vs Instagram Carousel */}
+          <div className="flex items-center gap-2 border-b border-border pb-2">
+            <button
+              type="button"
+              onClick={() => setMediaTab("linkedin")}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                mediaTab === "linkedin"
+                  ? "bg-accent/15 text-accent shadow-sm"
+                  : "text-muted hover:text-foreground"
+              }`}
+            >
+              <span>💼</span>
+              <span>LinkedIn Visual (Header + Meme)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMediaTab("instagram")}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                mediaTab === "instagram"
+                  ? "bg-accent/15 text-accent shadow-sm"
+                  : "text-muted hover:text-foreground"
+              }`}
+            >
+              <span>📸</span>
+              <span>Instagram Carousel (1080x1350)</span>
+              {post.instagram_carousel && (
+                <span className="ml-1 rounded-full bg-accent px-1.5 py-0.5 text-[10px] text-white">
+                  ✓
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Visual section rendered according to active media tab */}
+          {mediaTab === "linkedin" ? (
+            <ImageSection postId={post.id} initial={post.image} />
+          ) : (
+            <InstagramSection postId={post.id} initial={post.instagram_carousel ?? null} />
+          )}
 
           {/* Sezione Outlinked v2: TL;DR & Analisi Critica */}
           {post.tldr && post.tldr.length > 0 && (

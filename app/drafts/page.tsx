@@ -3,6 +3,7 @@ import { isAuthenticated } from "@/lib/dashboard-auth";
 import { DraftsList } from "@/components/drafts-list";
 import { UnauthorizedCallout } from "@/components/unauthorized-callout";
 import { CreateCustomNewsModal } from "@/components/create-custom-news-modal";
+import type { InstagramCarousel } from "@/lib/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ async function Loaded() {
   const { data: posts, error } = await supabase
     .from("posts")
     .select(
-      "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post, is_favorite, is_read, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url, tldr, critical_analysis, takeaway, poll_question",
+      "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post, is_favorite, is_read, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url, tldr, critical_analysis, takeaway, poll_question, instagram_carousel",
     )
     .eq("status", "draft")
     .order("created_at", { ascending: false })
@@ -70,6 +71,7 @@ async function Loaded() {
     critical_analysis: p.critical_analysis,
     takeaway: p.takeaway,
     poll_question: p.poll_question,
+    instagram_carousel: p.instagram_carousel as InstagramCarousel | null,
     image: {
       header_title: p.header_title,
       header_subtitle: p.header_subtitle,

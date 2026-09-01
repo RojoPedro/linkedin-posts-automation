@@ -45,6 +45,19 @@ export default async function LoginPage({
         )}
 
         <div className="mt-5 flex flex-col gap-3">
+          {process.env.NODE_ENV === "development" && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
+              <span className="font-semibold text-amber-500">🛠️ Ambiente Locale (Dev Mode)</span>
+              <p className="mt-1 text-muted">Accesso rapido amministratore per sviluppo locale:</p>
+              <a
+                href={`/api/auth/dev?next=${encodeURIComponent(next)}`}
+                className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-black shadow-sm transition-opacity hover:opacity-90"
+              >
+                ⚡ Accedi come Admin (Dev Mode)
+              </a>
+            </div>
+          )}
+
           {googleConfigured ? (
             <a
               href={`/api/auth/google/start?next=${encodeURIComponent(next)}`}
