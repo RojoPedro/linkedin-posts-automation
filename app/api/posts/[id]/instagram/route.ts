@@ -86,6 +86,25 @@ const slideChartSchema = z.object({
   items: z.array(slideChartItemSchema).optional(),
 });
 
+const slideQuoteSchema = z.object({
+  author: z.string(),
+  handle: z.string().optional(),
+  text: z.string(),
+});
+
+const slideComparisonSchema = z.object({
+  tag: z.string().optional(),
+  left_label: z.string(),
+  left_value: z.string(),
+  right_label: z.string(),
+  right_value: z.string(),
+});
+
+const slideInsightSchema = z.object({
+  badge: z.string(),
+  text: z.string(),
+});
+
 const slideSchema = z.object({
   id: z.string(),
   type: z.enum(["cover", "text", "point", "chart", "takeaway", "outro"]),
@@ -94,6 +113,9 @@ const slideSchema = z.object({
   body: z.string().optional(),
   points: z.array(slidePointSchema).optional(),
   chart: slideChartSchema.optional(),
+  quote: slideQuoteSchema.optional(),
+  comparison: slideComparisonSchema.optional(),
+  insight: slideInsightSchema.optional(),
   takeaway: z.string().optional(),
   cta: slideCtaSchema.optional(),
   meme_url: z.string().optional(),

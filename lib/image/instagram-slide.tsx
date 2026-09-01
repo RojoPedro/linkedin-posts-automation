@@ -587,7 +587,171 @@ export function SlideJsx({
               )}
             </div>
 
-            {slide.subtitle && slide.body && (
+            {/* 1. Quote / Tweet Card */}
+            {slide.quote && (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  backgroundColor: theme.cardBg,
+                  border: `2px solid ${theme.cardBorder}`,
+                  borderRadius: 24,
+                  padding: "30px 34px",
+                  marginTop: "auto",
+                  marginBottom: 16,
+                  boxShadow: "0 10px 30px rgba(0,0,0,0.04)",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
+                  <div
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 9999,
+                      backgroundColor: theme.accentPurple,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "white",
+                      fontWeight: 900,
+                      fontSize: 20,
+                    }}
+                  >
+                    💬
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column" }}>
+                    <span style={{ fontSize: 24, fontWeight: 800, color: theme.fg }}>
+                      {slide.quote.author}
+                    </span>
+                    {slide.quote.handle && (
+                      <span style={{ fontSize: 20, color: theme.accentBlue, fontWeight: 600 }}>
+                        {slide.quote.handle}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", fontSize: 28, lineHeight: 1.48, color: theme.fg }}>
+                  {parseFormattedText(slide.quote.text, theme).map((w, i) => (
+                    <span key={i} style={{ color: w.color, fontWeight: w.isBold ? 700 : 400, marginRight: "0.24em" }}>
+                      {w.text}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 2. Dual Comparison Widget */}
+            {slide.comparison && (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 12,
+                  marginTop: "auto",
+                  marginBottom: 16,
+                }}
+              >
+                {slide.comparison.tag && (
+                  <div
+                    style={{
+                      fontSize: 18,
+                      fontWeight: 800,
+                      color: theme.accentPurple,
+                      textTransform: "uppercase",
+                      letterSpacing: 1.5,
+                      marginBottom: 2,
+                    }}
+                  >
+                    🥊 {slide.comparison.tag}
+                  </div>
+                )}
+                <div style={{ display: "flex", gap: 16 }}>
+                  <div
+                    style={{
+                      flex: 1,
+                      display: "flex",
+                      flexDirection: "column",
+                      backgroundColor: theme.cardBg,
+                      border: `2px solid ${theme.cardBorder}`,
+                      borderTop: `5px solid ${theme.muted}`,
+                      borderRadius: 20,
+                      padding: "24px 28px",
+                    }}
+                  >
+                    <span style={{ fontSize: 20, fontWeight: 700, color: theme.muted, marginBottom: 8 }}>
+                      {slide.comparison.left_label}
+                    </span>
+                    <span style={{ fontSize: 28, fontWeight: 800, color: theme.fg, lineHeight: 1.3 }}>
+                      {slide.comparison.left_value}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      flex: 1,
+                      display: "flex",
+                      flexDirection: "column",
+                      backgroundColor: theme.cardBg,
+                      border: `2px solid ${theme.cardBorder}`,
+                      borderTop: `5px solid ${theme.accentPurple}`,
+                      borderRadius: 20,
+                      padding: "24px 28px",
+                      boxShadow: "0 8px 24px rgba(124, 58, 237, 0.08)",
+                    }}
+                  >
+                    <span style={{ fontSize: 20, fontWeight: 700, color: theme.accentPurple, marginBottom: 8 }}>
+                      {slide.comparison.right_label}
+                    </span>
+                    <span style={{ fontSize: 28, fontWeight: 800, color: theme.accentBlue, lineHeight: 1.3 }}>
+                      {slide.comparison.right_value}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 3. Insight / In Parole Povere Widget */}
+            {slide.insight && (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  backgroundColor: theme.cardBg,
+                  borderLeft: `8px solid ${theme.accentBlue}`,
+                  borderTop: `2px solid ${theme.cardBorder}`,
+                  borderRight: `2px solid ${theme.cardBorder}`,
+                  borderBottom: `2px solid ${theme.cardBorder}`,
+                  borderRadius: "0 22px 22px 0",
+                  padding: "28px 34px",
+                  marginTop: "auto",
+                  marginBottom: 16,
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.04)",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 18,
+                    fontWeight: 800,
+                    color: theme.accentBlue,
+                    textTransform: "uppercase",
+                    letterSpacing: 1.2,
+                    marginBottom: 8,
+                  }}
+                >
+                  {slide.insight.badge || "⚡ IN PAROLE POVERE"}
+                </span>
+                <div style={{ display: "flex", flexWrap: "wrap", fontSize: 28, lineHeight: 1.48, color: theme.fg }}>
+                  {parseFormattedText(slide.insight.text, theme).map((w, i) => (
+                    <span key={i} style={{ color: w.color, fontWeight: w.isBold ? 700 : 400, marginRight: "0.24em" }}>
+                      {w.text}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 4. Subtitle Fallback Pill */}
+            {!slide.quote && !slide.comparison && !slide.insight && slide.subtitle && slide.body && (
               <div
                 style={{
                   display: "flex",

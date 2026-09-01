@@ -235,8 +235,49 @@ export async function generateCanvaVectorPdf(args: {
             );
           }
 
-          // Insight pill at bottom
-          if (slide.subtitle) {
+          // Bottom visual widgets (Quote, Comparison, Insight or Subtitle)
+          if (slide.quote) {
+            const quoteY = 860;
+            doc.roundedRect(72, quoteY, 936, 260, 20).fillAndStroke(colors.cardBg, colors.cardBorder);
+            doc.roundedRect(104, quoteY + 28, 40, 40, 20).fill(colors.accentPurple);
+            doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(18).text("💬", 104, quoteY + 38, { width: 40, align: "center" });
+            doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(26).text(slide.quote.author, 160, quoteY + 28);
+            if (slide.quote.handle) {
+              doc.fillColor(colors.accentBlue).font("Helvetica").fontSize(20).text(slide.quote.handle, 160, quoteY + 58);
+            }
+            doc.fillColor(colors.fg).font("Helvetica").fontSize(26).text(
+              slide.quote.text.replace(/\*\*/g, ""),
+              104,
+              quoteY + 95,
+              { width: 872, lineGap: 8 }
+            );
+          } else if (slide.comparison) {
+            const compY = 880;
+            const halfW = (936 - 20) / 2;
+            // Left Pill
+            doc.roundedRect(72, compY, halfW, 240, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
+            doc.rect(72, compY, halfW, 6).fill(colors.muted);
+            doc.fillColor(colors.muted).font("Helvetica-Bold").fontSize(20).text(slide.comparison.left_label, 96, compY + 28);
+            doc.fillColor(colors.fg).font("Helvetica-Bold").fontSize(26).text(slide.comparison.left_value, 96, compY + 70, { width: halfW - 48, lineGap: 6 });
+
+            // Right Pill
+            const rightX = 72 + halfW + 20;
+            doc.roundedRect(rightX, compY, halfW, 240, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
+            doc.rect(rightX, compY, halfW, 6).fill(colors.accentPurple);
+            doc.fillColor(colors.accentPurple).font("Helvetica-Bold").fontSize(20).text(slide.comparison.right_label, rightX + 24, compY + 28);
+            doc.fillColor(colors.accentBlue).font("Helvetica-Bold").fontSize(26).text(slide.comparison.right_value, rightX + 24, compY + 70, { width: halfW - 48, lineGap: 6 });
+          } else if (slide.insight) {
+            const pillY = 920;
+            doc.roundedRect(72, pillY, 936, 200, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
+            doc.rect(72, pillY, 8, 200).fill(colors.accentBlue);
+            doc.fillColor(colors.accentBlue).font("Helvetica-Bold").fontSize(20).text(slide.insight.badge || "⚡ IN PAROLE POVERE", 104, pillY + 24);
+            doc.fillColor(colors.fg).font("Helvetica").fontSize(26).text(
+              slide.insight.text.replace(/\*\*/g, ""),
+              104,
+              pillY + 60,
+              { width: 880, lineGap: 8 }
+            );
+          } else if (slide.subtitle) {
             const pillY = 960;
             doc.roundedRect(72, pillY, 936, 160, 18).fillAndStroke(colors.cardBg, colors.cardBorder);
             doc.rect(72, pillY, 8, 160).fill(colors.accentBlue);

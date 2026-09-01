@@ -33,7 +33,13 @@ Trasforma l'articolo fornito in un CAROSELLO INSTAGRAM (4-6 slide) ad altissimo 
 2. SLIDE TESTO / NARRATIVA (type: "text"):
    - title: Titolino sintetico con ESATTAMENTE 2 [[keyword]].
    - body: 2-3 frasi discorsive e scorrevoli arricchite con **grassetto** sui punti chiave.
-   - subtitle: Breve nota / takeaway a fondo slide per completare l'impaginazione.
+   - Per riempire lo spazio sottostante in modo coinvolgente ed intrattenere il pubblico, INCLUDI SEMPRE UNO DI QUESTI 3 ELEMENTI VISIVI:
+     * Opzione A ("quote"): Card Tweet / Citazione ad effetto di una figura chiave (es. CEO, fondatore, esperto o commentatore).
+       Esempio: "quote": { "author": "Satya Nadella", "handle": "@satyanadella", "text": "La vera rivoluzione non è la dimensione del cluster, ma **l'efficienza del software**." }
+     * Opzione B ("comparison"): Pillola comparativa a due colonne per mettere a contrasto due scenari.
+       Esempio: "comparison": { "tag": "IL CONFRONTO", "left_label": "Approccio Tradizionale", "left_value": "$100M+ e 6 mesi", "right_label": "Nuovo Standard", "right_value": "$5.5M e 2 mesi" }
+     * Opzione C ("insight"): Box "In parole povere" o "Cosa cambia per noi".
+       Esempio: "insight": { "badge": "⚡ COSA CAMBIA", "text": "Non servono più **budget miliardari** per creare modelli competitivi con OpenAI." }
 
 3. SLIDE GRAFICO / DATI VISIVI (type: "chart"):
    - USALA OGNI VOLTA che l'articolo cita numeri, costi, stipendi, percentuali, crescite o confronti!
@@ -42,7 +48,7 @@ Trasforma l'articolo fornito in un CAROSELLO INSTAGRAM (4-6 slide) ad altissimo 
      - chart: {
          "type": "bar",
          "items": [
-           { "label": "DeepSeek V3", "value": "$5.58M", "percentage": 15, "highlight": true },
+           { "label": "DeepSeek V3", "value": "$5.58M", "percentage": 18, "highlight": true },
            { "label": "Llama 3 405B", "value": "$100M+", "percentage": 95, "highlight": false }
          ]
        }
@@ -96,7 +102,11 @@ Trasforma l'articolo fornito in un CAROSELLO INSTAGRAM (4-6 slide) ad altissimo 
       "type": "text",
       "title": "L'[[efficienza]] batte la [[forza bruta]]",
       "body": "Invece di costruire cluster enormi da miliardi di dollari, l'approccio si è focalizzato su **algoritmi ultra-ottimizzati** e sull'architettura **Mixture-of-Experts**.",
-      "subtitle": "Un cambio di paradigma totale per tutta l'industria tech."
+      "quote": {
+        "author": "Analista Tech",
+        "handle": "@techinsider",
+        "text": "Questo dimostra che la vera barriera non è il capitale, ma **l'ingegno architetturale**."
+      }
     },
     {
       "id": "slide-3",
@@ -113,9 +123,16 @@ Trasforma l'articolo fornito in un CAROSELLO INSTAGRAM (4-6 slide) ad altissimo 
     },
     {
       "id": "slide-4",
-      "type": "takeaway",
-      "title": "Il futuro è l'[[innovazione]] non la [[spesa folle]]",
-      "takeaway": "Non vince chi spende di più in **GPU e compute**, ma chi trova **soluzioni algoritmiche intelligenti**."
+      "type": "text",
+      "title": "Cosa cambia adesso per il [[mercato globale]] e le [[startup]]",
+      "body": "I giganti tech non possono più giustificare investimenti da capogiro se modelli da pochi milioni raggiungono gli **stessi benchmark**.",
+      "comparison": {
+        "tag": "PRIMA vs ORA",
+        "left_label": "Prima",
+        "left_value": "$100M+ e cluster riservati",
+        "right_label": "Adesso",
+        "right_value": "Modelli aperti e costi -90%"
+      }
     },
     {
       "id": "slide-5",

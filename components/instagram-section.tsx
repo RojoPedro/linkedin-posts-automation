@@ -484,6 +484,166 @@ export function InstagramSection({ postId, initial }: InstagramSectionProps) {
                 </label>
               )}
 
+              {/* Quote Editor if present */}
+              {currentSlide.type === "text" && currentSlide.quote && (
+                <div className="flex flex-col gap-2 rounded-lg border border-purple-500/30 bg-purple-500/5 p-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-purple-600 dark:text-purple-400">💬 Card Citazione / Tweet:</span>
+                    <button
+                      type="button"
+                      onClick={() => updateCurrentSlide({ quote: undefined })}
+                      className="text-[11px] text-muted hover:text-red-500"
+                    >
+                      ✕ Rimuovi
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      value={currentSlide.quote.author}
+                      onChange={(e) =>
+                        updateCurrentSlide({
+                          quote: { ...(currentSlide.quote ?? { text: "" }), author: e.target.value },
+                        })
+                      }
+                      placeholder="Autore (es. Sam Altman)"
+                      className="rounded border border-border bg-background px-2 py-1 text-xs font-semibold"
+                    />
+                    <input
+                      value={currentSlide.quote.handle ?? ""}
+                      onChange={(e) =>
+                        updateCurrentSlide({
+                          quote: { ...(currentSlide.quote ?? { author: "", text: "" }), handle: e.target.value },
+                        })
+                      }
+                      placeholder="Handle (es. @sama)"
+                      className="rounded border border-border bg-background px-2 py-1 text-xs font-mono"
+                    />
+                  </div>
+                  <textarea
+                    value={currentSlide.quote.text}
+                    onChange={(e) =>
+                      updateCurrentSlide({
+                        quote: { ...(currentSlide.quote ?? { author: "" }), text: e.target.value },
+                      })
+                    }
+                    placeholder="Citazione / Hot Take..."
+                    rows={2}
+                    className="rounded border border-border bg-background px-2 py-1 text-xs"
+                  />
+                </div>
+              )}
+
+              {/* Comparison Editor if present */}
+              {currentSlide.type === "text" && currentSlide.comparison && (
+                <div className="flex flex-col gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-accent">🥊 Pillola Confronto Diretto:</span>
+                    <button
+                      type="button"
+                      onClick={() => updateCurrentSlide({ comparison: undefined })}
+                      className="text-[11px] text-muted hover:text-red-500"
+                    >
+                      ✕ Rimuovi
+                    </button>
+                  </div>
+                  <input
+                    value={currentSlide.comparison.tag ?? "IL CONFRONTO"}
+                    onChange={(e) =>
+                      updateCurrentSlide({
+                        comparison: { ...(currentSlide.comparison ?? { left_label: "", left_value: "", right_label: "", right_value: "" }), tag: e.target.value },
+                      })
+                    }
+                    placeholder="Etichetta (es. PRIMA vs ORA)"
+                    className="rounded border border-border bg-background px-2 py-1 text-xs font-bold"
+                  />
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1 rounded border border-border bg-background p-2">
+                      <span className="text-[10px] font-bold text-muted">Scenario A</span>
+                      <input
+                        value={currentSlide.comparison.left_label}
+                        onChange={(e) =>
+                          updateCurrentSlide({
+                            comparison: { ...(currentSlide.comparison ?? { left_value: "", right_label: "", right_value: "" }), left_label: e.target.value },
+                          })
+                        }
+                        placeholder="Es. Prima"
+                        className="rounded border border-border bg-card px-1.5 py-0.5 text-xs font-semibold"
+                      />
+                      <input
+                        value={currentSlide.comparison.left_value}
+                        onChange={(e) =>
+                          updateCurrentSlide({
+                            comparison: { ...(currentSlide.comparison ?? { left_label: "", right_label: "", right_value: "" }), left_value: e.target.value },
+                          })
+                        }
+                        placeholder="Es. $100M+ e 6 mesi"
+                        className="rounded border border-border bg-card px-1.5 py-0.5 text-xs"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1 rounded border border-accent/40 bg-accent/10 p-2">
+                      <span className="text-[10px] font-bold text-accent">Scenario B (Highlight)</span>
+                      <input
+                        value={currentSlide.comparison.right_label}
+                        onChange={(e) =>
+                          updateCurrentSlide({
+                            comparison: { ...(currentSlide.comparison ?? { left_label: "", left_value: "", right_value: "" }), right_label: e.target.value },
+                          })
+                        }
+                        placeholder="Es. Ora"
+                        className="rounded border border-border bg-card px-1.5 py-0.5 text-xs font-semibold"
+                      />
+                      <input
+                        value={currentSlide.comparison.right_value}
+                        onChange={(e) =>
+                          updateCurrentSlide({
+                            comparison: { ...(currentSlide.comparison ?? { left_label: "", left_value: "", right_label: "" }), right_value: e.target.value },
+                          })
+                        }
+                        placeholder="Es. $5.5M e 2 mesi"
+                        className="rounded border border-border bg-card px-1.5 py-0.5 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Insight Editor if present */}
+              {currentSlide.type === "text" && currentSlide.insight && (
+                <div className="flex flex-col gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-accent">⚡ Box "In Parole Povere":</span>
+                    <button
+                      type="button"
+                      onClick={() => updateCurrentSlide({ insight: undefined })}
+                      className="text-[11px] text-muted hover:text-red-500"
+                    >
+                      ✕ Rimuovi
+                    </button>
+                  </div>
+                  <input
+                    value={currentSlide.insight.badge}
+                    onChange={(e) =>
+                      updateCurrentSlide({
+                        insight: { ...(currentSlide.insight ?? { text: "" }), badge: e.target.value },
+                      })
+                    }
+                    placeholder="Badge (es. ⚡ COSA CAMBIA)"
+                    className="rounded border border-border bg-background px-2 py-1 text-xs font-bold"
+                  />
+                  <textarea
+                    value={currentSlide.insight.text}
+                    onChange={(e) =>
+                      updateCurrentSlide({
+                        insight: { ...(currentSlide.insight ?? { badge: "" }), text: e.target.value },
+                      })
+                    }
+                    placeholder="Spiegazione d'impatto..."
+                    rows={2}
+                    className="rounded border border-border bg-background px-2 py-1 text-xs"
+                  />
+                </div>
+              )}
+
               {/* Chart Editor if chart */}
               {currentSlide.type === "chart" && (
                 <div className="flex flex-col gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs">

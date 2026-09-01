@@ -94,6 +94,25 @@ export interface InstagramSingleCta {
   action_text?: string;
 }
 
+export interface InstagramQuote {
+  author: string;
+  handle?: string;
+  text: string;
+}
+
+export interface InstagramComparison {
+  tag?: string;
+  left_label: string;
+  left_value: string;
+  right_label: string;
+  right_value: string;
+}
+
+export interface InstagramInsightPill {
+  badge: string;
+  text: string;
+}
+
 export interface InstagramSlide {
   id: string;
   type: InstagramSlideType;
@@ -102,6 +121,9 @@ export interface InstagramSlide {
   body?: string;
   points?: InstagramSlidePoint[];
   chart?: InstagramChartData;
+  quote?: InstagramQuote;
+  comparison?: InstagramComparison;
+  insight?: InstagramInsightPill;
   takeaway?: string;
   cta?: InstagramSingleCta;
   meme_url?: string;
