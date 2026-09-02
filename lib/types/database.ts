@@ -1,5 +1,5 @@
 // Tipi DB per Outlinked v2
-export type PostStatus = "pending" | "draft" | "published" | "archived";
+export type PostStatus = "pending" | "draft" | "scheduled" | "published" | "archived";
 
 export type PollOption = {
   id: number;
@@ -62,6 +62,9 @@ type PostsRow = {
   // Instagram Carousel
   instagram_carousel: InstagramCarousel | null;
   instagram_post_id: string | null;
+  // Programmazione / Scheduling (QStash)
+  scheduled_for: string | null;
+  qstash_message_id: string | null;
 };
 
 export type InstagramTheme = "light" | "dark" | "royal";

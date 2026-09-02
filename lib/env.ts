@@ -21,6 +21,10 @@ const serverSchema = z.object({
   RESEND_FROM_EMAIL: z.string().default("Outlinked <outlinked@pedrorojo.com>"),
   INSTAGRAM_ACCOUNT_ID: z.string().optional(),
   INSTAGRAM_ACCESS_TOKEN: z.string().optional(),
+  QSTASH_URL: z.string().optional(),
+  QSTASH_TOKEN: z.string().optional(),
+  QSTASH_CURRENT_SIGNING_KEY: z.string().optional(),
+  QSTASH_NEXT_SIGNING_KEY: z.string().optional(),
 });
 
 const publicSchema = z.object({
@@ -66,6 +70,10 @@ export function serverEnv() {
       RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
       INSTAGRAM_ACCOUNT_ID: process.env.INSTAGRAM_ACCOUNT_ID,
       INSTAGRAM_ACCESS_TOKEN: process.env.INSTAGRAM_ACCESS_TOKEN,
+      QSTASH_URL: process.env.QSTASH_URL,
+      QSTASH_TOKEN: process.env.QSTASH_TOKEN,
+      QSTASH_CURRENT_SIGNING_KEY: process.env.QSTASH_CURRENT_SIGNING_KEY,
+      QSTASH_NEXT_SIGNING_KEY: process.env.QSTASH_NEXT_SIGNING_KEY,
     });
   }
   return _serverEnv;

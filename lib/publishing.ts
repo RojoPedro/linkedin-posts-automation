@@ -1,0 +1,170 @@
+import { createServiceClient } from "@/lib/supabase/server";
+import { publishLinkedInPost, attachBlogLinkToLinkedInPost } from "@/lib/linkedin";
+import { generateLinkedInCarouselPdf } from "@/lib/image/linkedin-carousel-pdf";
+import { composeFinalImage } from "@/lib/image/compose";
+import { fetchImgflipBytes } from "@/lib/image/imgflip";
+import { getBlogPost } from "@/lib/blog";
+import { broadcastDailyNewsletter } from "@/lib/email/dispatcher";
+import { publishInstagramCarousel } from "@/lib/instagram/publish";
+import type { InstagramCarousel } from "@/lib/types/database";
+import sizeOf from "image-size";
+import { revalidatePath, revalidateTag } from "next/cache";
+
+export interface PublishOptions {
+  customText?: string;
+  skipNewsletter?: boolean;
+}
+
+export interface PublishResult {
+  ok: boolean;
+  urn?: string;
+  instagram?: {
+    published: boolean;
+    instagram_post_id?: string;
+    error?: string;
+    skipped?: boolean;
+  };
+  error?: string;
+}
+
+/**
+ * Esegue la pipeline unificata di pubblicazione per un post:
+ * 1. LinkedIn (Carosello Documento PDF o Meme Image)
+ * 2. Blog Outlinked (Articolo pubblico)
+ * 3. Newsletter (Resend broadcast)
+ * 4. Instagram (@outlinked.it carosello multi-slide)
+ */
+export async function executeUnifiedPostPublish(
+  postId: string,
+  options?: PublishOptions,
+): Promise<PublishResult> {
+  const supabase = createServiceClient();
+
+  const { data: post, error } = await supabase
+    .from("posts")
+    .select("id, generated_post, status, header_title, header_subtitle, meme_image_url, instagram_carousel")
+    .eq("id", postId)
+    .single();
+
+  if (error || !post) {
+    throw new Error(`Post non trovato: ${error?.message || postId}`);
+  }
+  if (post.status === "published") {
+    throw new Error("Il post è già stato pubblicato.");
+  }
+
+  const rawText = options?.customText ?? post.generated_post;
+  if (!rawText) {
+    throw new Error("Nessun testo da pubblicare.");
+  }
+
+  // 1. Assicura il link al blog in calce
+  const text = attachBlogLinkToLinkedInPost(rawText, postId);
+
+  // 2. Prepara il file per LinkedIn: Priorità assoluta al Carosello PDF
+  let documentBytes: Buffer | undefined;
+  let imageBytes: Buffer | undefined;
+
+  const rawCarousel = post.instagram_carousel as unknown as InstagramCarousel | null;
+  if (rawCarousel && Array.isArray(rawCarousel.slides) && rawCarousel.slides.length > 0) {
+    try {
+      documentBytes = await generateLinkedInCarouselPdf({
+        carousel: rawCarousel,
+      });
+    } catch (pdfErr) {
+      console.warn("Generazione PDF carosello per LinkedIn fallita:", pdfErr);
+    }
+  }
+
+  // Fallback su meme image solo se non c'è il carosello
+  if (!documentBytes && post.header_title && post.header_subtitle && post.meme_image_url) {
+    try {
+      const memeBytes = await fetchImgflipBytes(post.meme_image_url);
+      const dim = sizeOf(memeBytes);
+      imageBytes = await composeFinalImage({
+        title: post.header_title,
+        subtitle: post.header_subtitle,
+        memeBytes,
+        memeWidth: dim.width ?? 1080,
+        memeHeight: dim.height ?? 540,
+        memeType: dim.type,
+      });
+    } catch (e) {
+      console.warn("Compose immagine meme fallita:", e);
+    }
+  }
+
+  // 3. Pubblicazione su LinkedIn
+  const documentTitle = post.header_title
+    ? post.header_title.replace(/\[\[|\]\]/g, "")
+    : "Outlinked - Analisi e Pillole";
+
+  const { urn } = await publishLinkedInPost(text, {
+    documentBytes,
+    documentTitle,
+    imageBytes,
+  });
+
+  // 4. Aggiorna stato nel DB Supabase
+  const { error: updateError } = await supabase
+    .from("posts")
+    .update({
+      status: "published",
+      linkedin_post_id: urn,
+      generated_post: text,
+      published_at: new Date().toISOString(),
+      scheduled_for: null,
+      qstash_message_id: null,
+    })
+    .eq("id", postId);
+
+  if (updateError) {
+    throw new Error(`Errore aggiornamento post DB: ${updateError.message}`);
+  }
+
+  // 5. Invia Newsletter agli iscritti
+  if (!options?.skipNewsletter) {
+    try {
+      const blogPost = await getBlogPost(postId);
+      if (blogPost) {
+        await broadcastDailyNewsletter(blogPost);
+      }
+    } catch (e) {
+      console.warn("Newsletter broadcast warning:", e);
+    }
+  }
+
+  // 6. Pubblica Carosello su Instagram
+  let instagramResult: PublishResult["instagram"] = undefined;
+  if (rawCarousel && Array.isArray(rawCarousel.slides) && rawCarousel.slides.length > 0) {
+    try {
+      const igRes = await publishInstagramCarousel({
+        postId,
+        carousel: rawCarousel,
+      });
+      instagramResult = igRes;
+      if (igRes.published && igRes.instagram_post_id) {
+        await supabase
+          .from("posts")
+          .update({ instagram_post_id: igRes.instagram_post_id })
+          .eq("id", postId);
+      }
+    } catch (igError) {
+      console.warn("Instagram publishing warning:", igError);
+    }
+  }
+
+  // 7. Revalida la cache Next.js del blog
+  try {
+    revalidateTag("published_posts");
+    revalidatePath("/blog");
+  } catch {
+    // noop
+  }
+
+  return {
+    ok: true,
+    urn,
+    instagram: instagramResult,
+  };
+}

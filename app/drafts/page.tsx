@@ -32,9 +32,9 @@ async function Loaded() {
   const { data: posts, error } = await supabase
     .from("posts")
     .select(
-      "id, created_at, status, topic, source_title, source_url, source_text, source_pub_date, generated_post, is_favorite, is_read, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url, tldr, critical_analysis, takeaway, poll_question, instagram_carousel",
+      "id, created_at, status, scheduled_for, topic, source_title, source_url, source_text, source_pub_date, generated_post, is_favorite, is_read, header_title, header_subtitle, meme_template_id, meme_template_name, meme_box_texts, meme_image_url, tldr, critical_analysis, takeaway, poll_question, instagram_carousel",
     )
-    .eq("status", "draft")
+    .in("status", ["draft", "scheduled"])
     .order("created_at", { ascending: false })
     .limit(200);
 
@@ -59,6 +59,7 @@ async function Loaded() {
     id: p.id,
     created_at: p.created_at,
     status: p.status,
+    scheduled_for: p.scheduled_for,
     topic: p.topic,
     source_title: p.source_title,
     source_url: p.source_url,

@@ -10,7 +10,8 @@ import type { InstagramCarousel } from "@/lib/types/database";
 export interface DraftPost {
   id: string;
   created_at: string;
-  status: "pending" | "draft" | "published" | "archived";
+  status: "pending" | "draft" | "scheduled" | "published" | "archived";
+  scheduled_for?: string | null;
   topic: string;
   source_title: string | null;
   source_url: string | null;
@@ -27,7 +28,7 @@ export interface DraftPost {
   poll_question?: string | null;
 }
 
-type BusyAction = "generate" | "publish" | "delete" | "save" | null;
+type BusyAction = "generate" | "publish" | "delete" | "save" | "schedule" | null;
 type ConfirmAction = "publish" | "delete" | null;
 
 export function DraftRow({ post }: { post: DraftPost }) {
@@ -47,6 +48,29 @@ export function DraftRow({ post }: { post: DraftPost }) {
   const [favorite, setFavorite] = useState(post.is_favorite);
   const [read, setRead] = useState(post.is_read);
   const [skipNewsletter, setSkipNewsletter] = useState(false);
+  const [showSchedulePicker, setShowSchedulePicker] = useState(false);
+  const [scheduleTime, setScheduleTime] = useState(() => {
+    if (post.scheduled_for) {
+      const d = new Date(post.scheduled_for);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const hours = String(d.getHours()).padStart(2, "0");
+      const minutes = String(d.getMinutes()).padStart(2, "0");
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+    const d = new Date();
+    if (d.getHours() >= 8) {
+      d.setDate(d.getDate() + 1);
+    }
+    d.setHours(8, 30, 0, 0);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    const hours = String(d.getHours()).padStart(2, "0");
+    const minutes = String(d.getMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  });
   const [error, setError] = useState<string | null>(null);
 
   function handleToggleExpand() {
@@ -162,6 +186,45 @@ export function DraftRow({ post }: { post: DraftPost }) {
     }
   }
 
+  async function handleSchedule() {
+    if (!scheduleTime) return;
+    setBusy("schedule");
+    setError(null);
+    try {
+      const dateObj = new Date(scheduleTime);
+      const res = await fetch(`/api/posts/${post.id}/schedule`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publishAt: dateObj.toISOString() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Errore durante la programmazione");
+      setShowSchedulePicker(false);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleUnschedule() {
+    setBusy("schedule");
+    setError(null);
+    try {
+      const res = await fetch(`/api/posts/${post.id}/schedule`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Errore annullamento programmazione");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function handleDelete() {
     if (confirming !== "delete") {
       setConfirming("delete");
@@ -203,7 +266,7 @@ export function DraftRow({ post }: { post: DraftPost }) {
                 Nuovo
               </span>
             )}
-            <StatusBadge status={post.status} />
+            <StatusBadge status={post.status} scheduledFor={post.scheduled_for} />
             <TopicBadge topic={post.topic} />
             <span>·</span>
             <span title={pubDate.toLocaleString("it-IT")}>{ageLabel}</span>
@@ -378,6 +441,73 @@ export function DraftRow({ post }: { post: DraftPost }) {
                     ? "Salvato ✓"
                     : "Salva"}
               </button>
+              {/* Bottone Programmazione QStash */}
+              {post.status === "scheduled" ? (
+                <button
+                  type="button"
+                  onClick={handleUnschedule}
+                  disabled={busy !== null}
+                  className="rounded-lg border border-purple-500/50 bg-purple-500/10 px-3 py-1.5 text-xs font-semibold text-purple-700 hover:bg-purple-500/20 dark:text-purple-300 disabled:opacity-50"
+                  title="Annulla la programmazione automatica"
+                >
+                  {busy === "schedule" ? "Annullando…" : "Annulla Programmazione ✕"}
+                </button>
+              ) : (
+                <div className="relative inline-block">
+                  <button
+                    type="button"
+                    onClick={() => setShowSchedulePicker(!showSchedulePicker)}
+                    disabled={busy !== null || charCount === 0}
+                    className="rounded-lg border border-purple-500/40 bg-purple-500/10 px-3 py-1.5 text-sm font-semibold text-purple-700 hover:bg-purple-500/20 dark:text-purple-300 disabled:opacity-50"
+                  >
+                    📅 Programma
+                  </button>
+
+                  {showSchedulePicker && (
+                    <div className="absolute right-0 bottom-full mb-2 z-50 flex flex-col gap-2 rounded-xl border border-border bg-card p-3.5 shadow-2xl w-80 text-foreground">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-foreground">
+                          📅 Data e Ora di Lancio:
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowSchedulePicker(false)}
+                          className="text-xs text-muted hover:text-foreground"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-muted leading-tight">
+                        All&apos;orario scelto, QStash pubblicherà automaticamente su LinkedIn (PDF), Instagram, Blog e Newsletter.
+                      </p>
+                      <input
+                        type="datetime-local"
+                        value={scheduleTime}
+                        onChange={(e) => setScheduleTime(e.target.value)}
+                        className="rounded-lg border border-border bg-background px-2.5 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                      <div className="flex items-center justify-between gap-2 mt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowSchedulePicker(false)}
+                          className="flex-1 rounded-lg border border-border py-1.5 text-xs text-muted hover:bg-muted/10"
+                        >
+                          Annulla
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSchedule}
+                          disabled={busy === "schedule" || !scheduleTime}
+                          className="flex-1 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 py-1.5 text-xs font-bold text-white hover:opacity-95 shadow-md disabled:opacity-50"
+                        >
+                          {busy === "schedule" ? "Programmo…" : "Conferma 🚀"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <button
                 onClick={handlePublish}
                 disabled={busy !== null || charCount === 0}
@@ -403,13 +533,36 @@ export function DraftRow({ post }: { post: DraftPost }) {
   );
 }
 
-function StatusBadge({ status }: { status: DraftPost["status"] }) {
+function StatusBadge({
+  status,
+  scheduledFor,
+}: {
+  status: DraftPost["status"];
+  scheduledFor?: string | null;
+}) {
   const map: Record<DraftPost["status"], string> = {
     pending: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400",
     draft: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+    scheduled: "bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/40 font-bold",
     published: "bg-green-500/15 text-green-700 dark:text-green-400",
     archived: "bg-gray-500/15 text-gray-500",
   };
+
+  if (status === "scheduled" && scheduledFor) {
+    const d = new Date(scheduledFor);
+    const dateStr = d.toLocaleString("it-IT", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    return (
+      <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${map.scheduled}`}>
+        ⏰ Programmato ({dateStr})
+      </span>
+    );
+  }
+
   return (
     <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${map[status]}`}>
       {status}
