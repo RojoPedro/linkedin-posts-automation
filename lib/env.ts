@@ -19,6 +19,8 @@ const serverSchema = z.object({
   WHATSAPP_RECIPIENT_PHONE: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   RESEND_FROM_EMAIL: z.string().default("Outlinked <outlinked@pedrorojo.com>"),
+  INSTAGRAM_ACCOUNT_ID: z.string().optional(),
+  INSTAGRAM_ACCESS_TOKEN: z.string().optional(),
 });
 
 const publicSchema = z.object({
@@ -62,6 +64,8 @@ export function serverEnv() {
       WHATSAPP_RECIPIENT_PHONE: process.env.WHATSAPP_RECIPIENT_PHONE,
       RESEND_API_KEY: process.env.RESEND_API_KEY,
       RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
+      INSTAGRAM_ACCOUNT_ID: process.env.INSTAGRAM_ACCOUNT_ID,
+      INSTAGRAM_ACCESS_TOKEN: process.env.INSTAGRAM_ACCESS_TOKEN,
     });
   }
   return _serverEnv;
