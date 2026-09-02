@@ -20,7 +20,7 @@ function getSiteBaseUrl(): string {
   if (process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL.replace(/\/$/, "")}`;
   }
-  return "https://outlinked.it";
+  return "https://outlinked-dashboard.vercel.app";
 }
 
 /**
