@@ -80,12 +80,13 @@ STRUTTURA DELL'OUTPUT RICHIESTO:
    - search_keywords: REGOLA FERREA: scrivi da 2 a 4 parole chiave pulite in italiano senza NESSUNA virgoletta, due punti o punteggiatura (es: "Psicologia dei soldi Morgan Housel libro" oppure "Atomic Habits James Clear libro" oppure "Kindle Paperwhite Amazon").
 
 8. POST LINKEDIN (linkedin_post):
-   - FORMATO CORTO, SHARP & DIRETTO (250-450 caratteri MAX). Zero preamboli, zero brodo.
+   - FORMATO CORTO, SHARP & DIRETTO (280-480 caratteri MAX). Zero preamboli, zero brodo.
    - Testo piano (ZERO markdown: niente ** **, niente elenchi puntati con trattini).
    - Struttura:
      * RIGA 1: Hook magnetico ad altissimo impatto (domanda provocatoria, contraddizione o dato shock).
      * RIGA 2-3: La sintesi cruda e lucida in 2 frasi: la verità sotto l'hype o la conseguenza pratica reale.
-     * RIGA 4: Domanda breve per stimolare i commenti (es: "Voi da che parte state?").
+     * RIGA 4: Invito naturale e diretto a sfogliare il carosello/documento allegato (es: "Nel carosello qui sotto trovi l'analisi slide per slide ➔" oppure "Scorri il documento per vedere tutti i dati e il confronto dettagliato 👇").
+     * RIGA 5: Domanda breve per stimolare i commenti della community (es: "Voi come la vedete?").
      * Max 2-3 hashtag puliti alla fine (es. #tech #finanza #innovazione).
    - NOTA: NON inserire link nel testo generato, il link all'analisi completa sul blog verrà aggiunto automaticamente dal sistema in coda.
 

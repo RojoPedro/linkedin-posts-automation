@@ -309,16 +309,29 @@ export function InstagramSection({ postId, initial }: InstagramSectionProps) {
 
           {/* Action Download Buttons */}
           <div className="mt-1 flex flex-col gap-2">
-            <a
-              href={`/api/posts/${postId}/instagram/export-canva`}
-              download={`${postId}-canva-editable.pdf`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 py-2.5 text-xs font-bold text-white shadow-md transition-all hover:opacity-95"
-            >
-              <span>🎨</span>
-              <span>Esporta per Canva (PDF a Livelli)</span>
-            </a>
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={`/api/posts/${postId}/instagram/export-canva`}
+                download={`${postId}-canva-editable.pdf`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 py-2.5 text-xs font-bold text-white shadow-md transition-all hover:opacity-95"
+              >
+                <span>🎨</span>
+                <span>PDF Canva</span>
+              </a>
+
+              <a
+                href={`/api/posts/${postId}/linkedin/export-pdf`}
+                download={`${postId}-linkedin-carousel.pdf`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 py-2.5 text-xs font-bold text-white shadow-md transition-all hover:opacity-95"
+              >
+                <span>📄</span>
+                <span>PDF LinkedIn</span>
+              </a>
+            </div>
 
             <div className="flex items-center gap-2">
               <a
@@ -900,7 +913,18 @@ export function InstagramSection({ postId, initial }: InstagramSectionProps) {
             className="flex items-center gap-1.5 rounded-lg border border-purple-500/40 bg-purple-500/10 px-3 py-1.5 text-xs font-bold text-purple-600 hover:bg-purple-500/20 dark:text-purple-400"
           >
             <span>🎨</span>
-            <span>Esporta per Canva (PDF)</span>
+            <span>PDF Canva</span>
+          </a>
+
+          <a
+            href={`/api/posts/${postId}/linkedin/export-pdf`}
+            download={`${postId}-linkedin-carousel.pdf`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1.5 rounded-lg border border-blue-500/40 bg-blue-500/10 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-500/20 dark:text-blue-400"
+          >
+            <span>📄</span>
+            <span>PDF LinkedIn</span>
           </a>
 
           <a

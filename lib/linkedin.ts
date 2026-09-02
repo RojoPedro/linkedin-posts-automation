@@ -1,7 +1,8 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { serverEnv } from "@/lib/env";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/types/database";
+import type { Database, InstagramCarousel } from "@/lib/types/database";
+import { generateLinkedInCarouselPdf } from "@/lib/image/linkedin-carousel-pdf";
 
 const REFRESH_THRESHOLD_DAYS = 7;
 
@@ -166,23 +167,104 @@ async function uploadImageAsset(
 }
 
 /**
+ * 3-step document/PDF asset registration + upload per LinkedIn UGC.
+ * Ritorna l'asset URN con recipe `feedshare-document` per creare caroselli sfogliabili.
+ */
+async function uploadDocumentAsset(
+  accessToken: string,
+  personUrn: string,
+  documentBytes: Buffer,
+): Promise<string> {
+  // Step 1: register upload con recipe feedshare-document
+  const regRes = await fetch("https://api.linkedin.com/v2/assets?action=registerUpload", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      registerUploadRequest: {
+        recipes: ["urn:li:digitalmediaRecipe:feedshare-document"],
+        owner: personUrn,
+        serviceRelationships: [
+          {
+            relationshipType: "OWNER",
+            identifier: "urn:li:userGeneratedContent",
+          },
+        ],
+      },
+    }),
+  });
+  if (!regRes.ok) {
+    const errText = await regRes.text();
+    throw new Error(`LinkedIn registerUpload (document) ${regRes.status}: ${errText}`);
+  }
+  const regData = (await regRes.json()) as RegisterUploadResponse;
+  const uploadUrl =
+    regData.value.uploadMechanism["com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest"]
+      .uploadUrl;
+  const assetUrn = regData.value.asset;
+
+  // Step 2: PUT the document PDF bytes
+  const putRes = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/pdf",
+    },
+    body: new Uint8Array(documentBytes),
+  });
+  if (!putRes.ok) {
+    const errText = await putRes.text();
+    throw new Error(`LinkedIn document upload ${putRes.status}: ${errText}`);
+  }
+
+  return assetUrn;
+}
+
+/**
  * Pubblica un post di testo sul profilo personale via LinkedIn UGC Posts API.
- * Se `imageBytes` e' fornito, fa il 3-step asset upload + media reference.
- * Altrimenti, se nel testo c'e' un URL, LinkedIn auto-genera anteprima.
+ * - Se `documentBytes` e' fornito, carica un PDF e pubblica un CAROSELLO sfogliabile nativo (`DOCUMENT`).
+ * - Se `imageBytes` e' fornito, pubblica con singola immagine (`IMAGE`).
+ * - Altrimenti, se nel testo c'e' un URL, LinkedIn auto-genera anteprima (`NONE`).
  *
  * Docs: https://learn.microsoft.com/en-us/linkedin/marketing/integrations/community-management/shares/ugc-post-api
  */
 export async function publishLinkedInPost(
   text: string,
-  options?: { imageBytes?: Buffer },
+  options?: {
+    imageBytes?: Buffer;
+    documentBytes?: Buffer;
+    documentTitle?: string;
+  },
 ): Promise<{ urn: string }> {
   const supabase = createServiceClient();
   const auth = await getValidAuth(supabase);
 
-  let media: Array<{ status: string; media: string }> | undefined;
+  let media: Array<{
+    status: string;
+    media: string;
+    title?: { text: string };
+    description?: { text: string };
+  }> | undefined;
   let shareMediaCategory = "NONE";
 
-  if (options?.imageBytes) {
+  if (options?.documentBytes) {
+    const assetUrn = await uploadDocumentAsset(
+      auth.access_token,
+      auth.person_urn,
+      options.documentBytes,
+    );
+    media = [
+      {
+        status: "READY",
+        media: assetUrn,
+        title: { text: options.documentTitle || "Outlinked - Analisi e Dati" },
+        description: { text: "Carosello Pillole & Approfondimenti" },
+      },
+    ];
+    shareMediaCategory = "DOCUMENT";
+  } else if (options?.imageBytes) {
     const assetUrn = await uploadImageAsset(auth.access_token, auth.person_urn, options.imageBytes);
     media = [{ status: "READY", media: assetUrn }];
     shareMediaCategory = "IMAGE";
@@ -251,6 +333,8 @@ export async function deleteLinkedInPost(urn: string): Promise<void> {
 
 /**
  * Prova a pubblicare il post su LinkedIn se le credenziali sono connesse in DB.
+ * Se e' presente un carosello di slide (`instagram_carousel`), lo converte
+ * in PDF multi-pagina e lo pubblica come CAROSELLO NATIVO (`DOCUMENT`) su LinkedIn.
  * Se non configurato, non genera errore bloccante.
  */
 export async function publishToLinkedInIfConnected(postId: string): Promise<string | null> {
@@ -265,14 +349,29 @@ export async function publishToLinkedInIfConnected(postId: string): Promise<stri
 
     const { data: post } = await supabase
       .from("posts")
-      .select("generated_post, meme_image_url")
+      .select("generated_post, meme_image_url, instagram_carousel, header_title")
       .eq("id", postId)
       .maybeSingle();
 
     if (!post || !post.generated_post) return null;
 
+    let documentBytes: Buffer | undefined;
     let imageBytes: Buffer | undefined;
-    if (post.meme_image_url) {
+
+    // 1. Se e' presente un carosello con slide, genera il PDF per LinkedIn
+    const rawCarousel = post.instagram_carousel as unknown as InstagramCarousel | null;
+    if (rawCarousel && Array.isArray(rawCarousel.slides) && rawCarousel.slides.length > 0) {
+      try {
+        documentBytes = await generateLinkedInCarouselPdf({
+          carousel: rawCarousel,
+        });
+      } catch (pdfErr) {
+        console.warn("Generazione PDF carosello per LinkedIn fallita, fallback su immagine meme:", pdfErr);
+      }
+    }
+
+    // 2. Fallback su meme image se non c'e' il carosello o se il PDF e' fallito
+    if (!documentBytes && post.meme_image_url) {
       try {
         const res = await fetch(post.meme_image_url);
         if (res.ok) {
@@ -283,7 +382,15 @@ export async function publishToLinkedInIfConnected(postId: string): Promise<stri
       }
     }
 
-    const { urn } = await publishLinkedInPost(post.generated_post, { imageBytes });
+    const documentTitle = post.header_title
+      ? post.header_title.replace(/\[\[|\]\]/g, "")
+      : "Outlinked - Pillole & News";
+
+    const { urn } = await publishLinkedInPost(post.generated_post, {
+      documentBytes,
+      documentTitle,
+      imageBytes,
+    });
     await supabase.from("posts").update({ linkedin_post_id: urn }).eq("id", postId);
     return urn;
   } catch (err) {
