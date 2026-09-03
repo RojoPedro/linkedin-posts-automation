@@ -167,43 +167,41 @@ async function uploadImageAsset(
 }
 
 /**
- * 3-step document/PDF asset registration + upload per LinkedIn UGC.
- * Ritorna l'asset URN con recipe `feedshare-document` per creare caroselli sfogliabili.
+ * 3-step document/PDF asset registration + upload per LinkedIn REST API.
+ * Inizializza l'upload del documento PDF e carica i byte via PUT.
+ * Ritorna l'URN del documento: `urn:li:document:...`.
  */
 async function uploadDocumentAsset(
   accessToken: string,
   personUrn: string,
   documentBytes: Buffer,
 ): Promise<string> {
-  // Step 1: register upload con recipe feedshare-document
-  const regRes = await fetch("https://api.linkedin.com/v2/assets?action=registerUpload", {
+  // Step 1: initializeUpload tramite Documents REST API
+  const regRes = await fetch("https://api.linkedin.com/rest/documents?action=initializeUpload", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
+      "LinkedIn-Version": "202608",
+      "X-Restli-Protocol-Version": "2.0.0",
     },
     body: JSON.stringify({
-      registerUploadRequest: {
-        recipes: ["urn:li:digitalmediaRecipe:feedshare-document"],
+      initializeUploadRequest: {
         owner: personUrn,
-        serviceRelationships: [
-          {
-            relationshipType: "OWNER",
-            identifier: "urn:li:userGeneratedContent",
-          },
-        ],
       },
     }),
   });
   if (!regRes.ok) {
     const errText = await regRes.text();
-    throw new Error(`LinkedIn registerUpload (document) ${regRes.status}: ${errText}`);
+    throw new Error(`LinkedIn initializeUpload (document) ${regRes.status}: ${errText}`);
   }
-  const regData = (await regRes.json()) as RegisterUploadResponse;
-  const uploadUrl =
-    regData.value.uploadMechanism["com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest"]
-      .uploadUrl;
-  const assetUrn = regData.value.asset;
+  const regData = await regRes.json();
+  const uploadUrl = regData.value?.uploadUrl;
+  const documentUrn = regData.value?.document;
+
+  if (!uploadUrl || !documentUrn) {
+    throw new Error(`Risposta LinkedIn initializeUpload non valida: ${JSON.stringify(regData)}`);
+  }
 
   // Step 2: PUT the document PDF bytes
   const putRes = await fetch(uploadUrl, {
@@ -219,16 +217,14 @@ async function uploadDocumentAsset(
     throw new Error(`LinkedIn document upload ${putRes.status}: ${errText}`);
   }
 
-  return assetUrn;
+  return documentUrn;
 }
 
 /**
- * Pubblica un post di testo sul profilo personale via LinkedIn UGC Posts API.
- * - Se `documentBytes` e' fornito, carica un PDF e pubblica un CAROSELLO sfogliabile nativo (`DOCUMENT`).
- * - Se `imageBytes` e' fornito, pubblica con singola immagine (`IMAGE`).
- * - Altrimenti, se nel testo c'e' un URL, LinkedIn auto-genera anteprima (`NONE`).
- *
- * Docs: https://learn.microsoft.com/en-us/linkedin/marketing/integrations/community-management/shares/ugc-post-api
+ * Pubblica un post di testo sul profilo personale via LinkedIn Posts / UGC API.
+ * - Se `documentBytes` e' fornito, carica un PDF e pubblica un CAROSELLO sfogliabile nativo (`DOCUMENT`) via /rest/posts.
+ * - Se `imageBytes` e' fornito, pubblica con singola immagine (`IMAGE`) via /v2/ugcPosts.
+ * - Altrimenti, pubblica solo testo (`NONE`).
  */
 export async function publishLinkedInPost(
   text: string,
@@ -241,6 +237,53 @@ export async function publishLinkedInPost(
   const supabase = createServiceClient();
   const auth = await getValidAuth(supabase);
 
+  // 1. Pubblicazione Carosello Documento PDF tramite modern REST Posts API
+  if (options?.documentBytes) {
+    const documentUrn = await uploadDocumentAsset(
+      auth.access_token,
+      auth.person_urn,
+      options.documentBytes,
+    );
+
+    const postRes = await fetch("https://api.linkedin.com/rest/posts", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${auth.access_token}`,
+        "Content-Type": "application/json",
+        "LinkedIn-Version": "202608",
+        "X-Restli-Protocol-Version": "2.0.0",
+      },
+      body: JSON.stringify({
+        author: auth.person_urn,
+        commentary: text,
+        visibility: "PUBLIC",
+        distribution: {
+          feedDistribution: "MAIN_FEED",
+          targetEntities: [],
+          thirdPartyDistributionChannels: [],
+        },
+        content: {
+          media: {
+            title: options.documentTitle || "Outlinked - Analisi e Pillole",
+            id: documentUrn,
+          },
+        },
+        lifecycleState: "PUBLISHED",
+        isReshareDisabledByAuthor: false,
+      }),
+    });
+
+    if (!postRes.ok) {
+      const errText = await postRes.text();
+      throw new Error(`LinkedIn rest/posts ${postRes.status}: ${errText}`);
+    }
+
+    const postUrn = postRes.headers.get("x-restli-id");
+    if (!postUrn) throw new Error("LinkedIn API: missing x-restli-id header on rest/posts");
+    return { urn: postUrn };
+  }
+
+  // 2. Pubblicazione con Singola Immagine Meme o Solo Testo via legacy ugcPosts
   let media: Array<{
     status: string;
     media: string;
@@ -249,22 +292,7 @@ export async function publishLinkedInPost(
   }> | undefined;
   let shareMediaCategory = "NONE";
 
-  if (options?.documentBytes) {
-    const assetUrn = await uploadDocumentAsset(
-      auth.access_token,
-      auth.person_urn,
-      options.documentBytes,
-    );
-    media = [
-      {
-        status: "READY",
-        media: assetUrn,
-        title: { text: options.documentTitle || "Outlinked - Analisi e Dati" },
-        description: { text: "Carosello Pillole & Approfondimenti" },
-      },
-    ];
-    shareMediaCategory = "DOCUMENT";
-  } else if (options?.imageBytes) {
+  if (options?.imageBytes) {
     const assetUrn = await uploadImageAsset(auth.access_token, auth.person_urn, options.imageBytes);
     media = [{ status: "READY", media: assetUrn }];
     shareMediaCategory = "IMAGE";
