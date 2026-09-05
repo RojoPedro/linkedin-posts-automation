@@ -5,6 +5,7 @@ import type { InstagramCarousel } from "@/lib/types/database";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
  * GET /api/posts/[id]/linkedin/export-pdf

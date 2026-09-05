@@ -5,6 +5,7 @@ import { executeUnifiedPostPublish } from "@/lib/publishing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const bodySchema = z.object({
   text: z.string().min(1).max(3000).optional(),

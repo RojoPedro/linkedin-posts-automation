@@ -1,4 +1,4 @@
-import PDFDocument from "pdfkit";
+import { PDFDocument } from "pdf-lib";
 import {
   renderInstagramSlideImage,
   SLIDE_WIDTH,
@@ -20,8 +20,8 @@ export interface GenerateLinkedInCarouselPdfOptions {
  * Genera un file PDF multi-pagina compatto e ad altissima fedeltà,
  * in cui ogni pagina è una slide 1080x1350 renderizzata con il motore Satori.
  * 
- * Questo PDF viene caricato direttamente su LinkedIn come `feedshare-document`,
- * creando il carosello sfogliabile nativo per i membri di LinkedIn.
+ * Utilizza pdf-lib (pure JavaScript, zero filesystem/font dependencies),
+ * garantendo piena compatibilità con Vercel Serverless Functions.
  */
 export async function generateLinkedInCarouselPdf(
   options: GenerateLinkedInCarouselPdfOptions,
@@ -48,35 +48,26 @@ export async function generateLinkedInCarouselPdf(
     renderedSlideBuffers.push(slideBuffer);
   }
 
-  // 2. Assembla le slide in un unico PDF con PDFKit
-  return new Promise<Buffer>((resolve, reject) => {
-    const doc = new PDFDocument({
-      autoFirstPage: false,
-      info: {
-        Title: options.carousel.slides?.[0]?.title || "Outlinked Analysis",
-        Author: "Outlinked",
-        Subject: options.carousel.caption || "Carosello Pillole & News",
-        Keywords: (options.carousel.hashtags || []).join(", "),
-      },
+  // 2. Assembla le slide in un unico PDF con pdf-lib
+  const pdfDoc = await PDFDocument.create();
+  pdfDoc.setTitle(options.carousel.slides?.[0]?.title || "Outlinked Analysis");
+  pdfDoc.setAuthor("Outlinked");
+  pdfDoc.setSubject(options.carousel.caption || "Carosello Pillole & News");
+  if (options.carousel.hashtags?.length) {
+    pdfDoc.setKeywords(options.carousel.hashtags);
+  }
+
+  for (const slideBuffer of renderedSlideBuffers) {
+    const pngImage = await pdfDoc.embedPng(slideBuffer);
+    const page = pdfDoc.addPage([SLIDE_WIDTH, SLIDE_HEIGHT]);
+    page.drawImage(pngImage, {
+      x: 0,
+      y: 0,
+      width: SLIDE_WIDTH,
+      height: SLIDE_HEIGHT,
     });
+  }
 
-    const chunks: Buffer[] = [];
-    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", (err) => reject(err));
-
-    for (const slideBuffer of renderedSlideBuffers) {
-      doc.addPage({
-        size: [SLIDE_WIDTH, SLIDE_HEIGHT],
-        margin: 0,
-      });
-
-      doc.image(slideBuffer, 0, 0, {
-        width: SLIDE_WIDTH,
-        height: SLIDE_HEIGHT,
-      });
-    }
-
-    doc.end();
-  });
+  const pdfBytes = await pdfDoc.save();
+  return Buffer.from(pdfBytes);
 }

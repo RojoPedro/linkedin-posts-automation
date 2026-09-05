@@ -148,6 +148,8 @@ export async function executeUnifiedPostPublish(
           .from("posts")
           .update({ instagram_post_id: igRes.instagram_post_id })
           .eq("id", postId);
+      } else if (!igRes.published) {
+        console.error(`Pubblicazione Instagram fallita per post ${postId}:`, igRes.error);
       }
     } catch (igError) {
       console.warn("Instagram publishing warning:", igError);
