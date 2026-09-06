@@ -67,35 +67,40 @@ export async function publishInstagramCarousel(args: {
 
   try {
     // -------------------------------------------------------------
-    // PASSO 1: Creazione dei singoli item del carosello
     // -------------------------------------------------------------
-    const itemIds: string[] = [];
+    // PASSO 1: Creazione dei singoli item del carosello in parallelo
+    // -------------------------------------------------------------
+    const slideItems = await Promise.all(
+      slides.map(async (slide, idx) => {
+        const theme = slide.theme || args.carousel.theme || "light";
+        const texture = slide.texture || args.carousel.texture || "grid";
+        const slideImageUrl = `${baseUrl}/api/posts/${args.postId}/instagram/slide/${idx}?theme=${theme}&texture=${texture}`;
 
-    for (let idx = 0; idx < slides.length; idx++) {
-      const slide = slides[idx];
-      const theme = slide.theme || args.carousel.theme || "light";
-      const texture = slide.texture || args.carousel.texture || "grid";
-      const slideImageUrl = `${baseUrl}/api/posts/${args.postId}/instagram/slide/${idx}?theme=${theme}&texture=${texture}`;
+        const params = new URLSearchParams({
+          image_url: slideImageUrl,
+          is_carousel_item: "true",
+          access_token: accessToken,
+        });
 
-      const params = new URLSearchParams({
-        image_url: slideImageUrl,
-        is_carousel_item: "true",
-        access_token: accessToken,
-      });
+        const res = await fetch(`${GRAPH_API_BASE}/${accountId}/media`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString(),
+        });
 
-      const res = await fetch(`${GRAPH_API_BASE}/${accountId}/media`, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: params.toString(),
-      });
+        const data = await res.json();
+        if (!res.ok || !data.id) {
+          throw new Error(`Errore creazione item slide ${idx + 1}: ${data.error?.message || JSON.stringify(data)}`);
+        }
 
-      const data = await res.json();
-      if (!res.ok || !data.id) {
-        throw new Error(`Errore creazione item slide ${idx + 1}: ${data.error?.message || JSON.stringify(data)}`);
-      }
+        return { idx, id: data.id as string };
+      })
+    );
 
-      itemIds.push(data.id);
-    }
+    // Mantiene l'ordine rigoroso 1..N delle slide
+    const itemIds = slideItems
+      .sort((a, b) => a.idx - b.idx)
+      .map((item) => item.id);
 
     // -------------------------------------------------------------
     // PASSO 2: Creazione del contenitore Carosello con caption

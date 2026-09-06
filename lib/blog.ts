@@ -50,11 +50,11 @@ export const getPublishedMemePosts = unstable_cache(
     return (data ?? []) as unknown as BlogPost[];
   },
   ["published_meme_posts"],
-  { revalidate: 3600, tags: ["published_posts"] }
+  { revalidate: 60, tags: ["published_posts"] }
 );
 
 /**
- * Singolo post per la pagina di dettaglio (cache 1h).
+ * Singolo post per la pagina di dettaglio (cache 60s).
  */
 export const getBlogPost = unstable_cache(
   async (id: string): Promise<BlogPost | null> => {
@@ -69,7 +69,7 @@ export const getBlogPost = unstable_cache(
     return (data as unknown as BlogPost | null) ?? null;
   },
   ["blog_post_by_id"],
-  { revalidate: 3600, tags: ["published_posts"] }
+  { revalidate: 60, tags: ["published_posts"] }
 );
 
 /** Lista ordinata dei topic presenti tra i post con meme (per i filtri). */

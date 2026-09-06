@@ -122,7 +122,16 @@ export async function executeUnifiedPostPublish(
     throw new Error(`Errore aggiornamento post DB: ${updateError.message}`);
   }
 
-  // 5. Invia Newsletter agli iscritti
+  // 5. Revalida SUBITO la cache Next.js del blog
+  try {
+    revalidateTag("published_posts");
+    revalidatePath("/blog");
+    revalidatePath(`/blog/${postId}`);
+  } catch (err) {
+    console.warn("Revalidation warning:", err);
+  }
+
+  // 6. Invia Newsletter agli iscritti
   if (!options?.skipNewsletter) {
     try {
       const blogPost = await getBlogPost(postId);
@@ -134,7 +143,7 @@ export async function executeUnifiedPostPublish(
     }
   }
 
-  // 6. Pubblica Carosello su Instagram
+  // 7. Pubblica Carosello su Instagram
   let instagramResult: PublishResult["instagram"] = undefined;
   if (rawCarousel && Array.isArray(rawCarousel.slides) && rawCarousel.slides.length > 0) {
     try {
