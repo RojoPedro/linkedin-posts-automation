@@ -1,14 +1,14 @@
-import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { publishToLinkedInIfConnected } from "@/lib/linkedin";
+import { executeUnifiedPostPublish } from "@/lib/publishing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
  * Webhook per risposte WhatsApp in arrivo da Twilio.
  * Gestisce risposte testuali rapide:
- * - "1" o "pubblica" -> Pubblica l'ultimo draft
+ * - "1" o "pubblica" -> Pubblica l'ultimo draft (LinkedIn carosello PDF, Blog, Instagram carosello, Newsletter)
  * - "2" o "modifica" -> Invia il link di modifica
  * - "3" o "scarta"   -> Archivia il draft
  * - "4" o "ignora"   -> Non fa nulla
@@ -40,21 +40,22 @@ export async function POST(req: Request) {
 
   const appUrl =
     process.env.NEXT_PUBLIC_APP_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://outlinked.vercel.app");
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://pedrorojo.com");
 
   if (text === "1" || text.includes("pubblica") || text.includes("conferma") || text.includes("si")) {
-    const publishedAt = new Date().toISOString();
-    await supabase.from("posts").update({ status: "published", published_at: publishedAt }).eq("id", draft.id);
-
     try {
-      await publishToLinkedInIfConnected(draft.id);
-    } catch (e) {
-      console.warn("LinkedIn publish warning:", e);
-    }
+      const result = await executeUnifiedPostPublish(draft.id);
+      let details = "";
+      if (result.urn) details += "\n💼 Pubblicato su LinkedIn (Carosello PDF)";
+      if (result.instagram?.published) details += "\n📸 Pubblicato su Instagram";
 
-    return twimlResponse(
-      `✅ Post PUBBLICATO con successo su Outlinked!\n\n🔗 Leggi online: ${appUrl}/blog/${draft.id}`,
-    );
+      return twimlResponse(
+        `✅ Post PUBBLICATO con successo!${details}\n\n🔗 Leggi online: ${appUrl}/blog/${draft.id}`,
+      );
+    } catch (pubErr) {
+      const errMsg = pubErr instanceof Error ? pubErr.message : String(pubErr);
+      return twimlResponse(`❌ Errore durante la pubblicazione: ${errMsg}`);
+    }
   }
 
   if (text === "2" || text.includes("modifica") || text.includes("edit")) {

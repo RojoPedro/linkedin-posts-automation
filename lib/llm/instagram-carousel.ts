@@ -184,8 +184,13 @@ export async function generateInstagramCarousel(args: {
     throw new Error("Gemini ha risposto senza testo per il carosello Instagram");
   }
 
+  const cleanJson = text
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
   try {
-    const parsed = JSON.parse(text) as InstagramCarousel;
+    const parsed = JSON.parse(cleanJson) as InstagramCarousel;
     if (Array.isArray(parsed.slides)) {
       parsed.slides = parsed.slides.map((s, idx) => ({
         ...s,

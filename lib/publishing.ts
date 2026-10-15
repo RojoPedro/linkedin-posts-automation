@@ -6,6 +6,7 @@ import { fetchImgflipBytes } from "@/lib/image/imgflip";
 import { getBlogPost } from "@/lib/blog";
 import { broadcastDailyNewsletter } from "@/lib/email/dispatcher";
 import { publishInstagramCarousel } from "@/lib/instagram/publish";
+import { generateInstagramCarousel } from "@/lib/llm/instagram-carousel";
 import type { InstagramCarousel } from "@/lib/types/database";
 import sizeOf from "image-size";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -29,10 +30,10 @@ export interface PublishResult {
 
 /**
  * Esegue la pipeline unificata di pubblicazione per un post:
- * 1. LinkedIn (Carosello Documento PDF o Meme Image)
+ * 1. LinkedIn (Carosello Documento PDF nativo con priorità, o Meme Image come fallback)
  * 2. Blog Outlinked (Articolo pubblico)
  * 3. Newsletter (Resend broadcast)
- * 4. Instagram (@outlinked.it carosello multi-slide)
+ * 4. Instagram (@outlinked.it carosello multi-slide con polling status_code Meta)
  */
 export async function executeUnifiedPostPublish(
   postId: string,
@@ -42,7 +43,9 @@ export async function executeUnifiedPostPublish(
 
   const { data: post, error } = await supabase
     .from("posts")
-    .select("id, generated_post, status, header_title, header_subtitle, meme_image_url, instagram_carousel")
+    .select(
+      "id, generated_post, status, header_title, header_subtitle, meme_image_url, instagram_carousel, topic, source_title, source_text",
+    )
     .eq("id", postId)
     .single();
 
@@ -65,11 +68,49 @@ export async function executeUnifiedPostPublish(
   let documentBytes: Buffer | undefined;
   let imageBytes: Buffer | undefined;
 
-  const rawCarousel = post.instagram_carousel as unknown as InstagramCarousel | null;
+  let rawCarousel = post.instagram_carousel as unknown as InstagramCarousel | null;
+
+  // Se il carosello non esiste o non ha slide, generalo al volo adesso per garantire
+  // che sia LinkedIn (PDF nativo) che Instagram ricevano il carosello multi-slide completo!
+  if (!rawCarousel || !Array.isArray(rawCarousel.slides) || rawCarousel.slides.length === 0) {
+    try {
+      const textForCarousel = post.source_text || post.generated_post || post.header_title || "";
+      if (textForCarousel) {
+        console.log(`[Publishing] Generazione automatica on-the-fly carosello per post ${postId}...`);
+        const generated = await generateInstagramCarousel({
+          sourceTitle: post.source_title || post.header_title,
+          sourceText: textForCarousel,
+          topic: post.topic ?? undefined,
+        });
+        if (generated && Array.isArray(generated.slides) && generated.slides.length > 0) {
+          if (post.meme_image_url && generated.slides[0]) {
+            generated.slides[0].meme_url = post.meme_image_url;
+          }
+          rawCarousel = generated;
+          await supabase
+            .from("posts")
+            .update({ instagram_carousel: generated })
+            .eq("id", postId);
+        }
+      }
+    } catch (genErr) {
+      console.warn("Generazione on-the-fly del carosello fallita:", genErr);
+    }
+  }
+
   if (rawCarousel && Array.isArray(rawCarousel.slides) && rawCarousel.slides.length > 0) {
     try {
+      const carouselWithMeme: InstagramCarousel = {
+        ...rawCarousel,
+        slides: rawCarousel.slides.map((s, idx) => {
+          if (idx === 0 && s.type === "cover" && !s.meme_url && post.meme_image_url) {
+            return { ...s, meme_url: post.meme_image_url };
+          }
+          return s;
+        }),
+      };
       documentBytes = await generateLinkedInCarouselPdf({
-        carousel: rawCarousel,
+        carousel: carouselWithMeme,
       });
     } catch (pdfErr) {
       console.warn("Generazione PDF carosello per LinkedIn fallita:", pdfErr);
@@ -99,18 +140,26 @@ export async function executeUnifiedPostPublish(
     ? post.header_title.replace(/\[\[|\]\]/g, "")
     : "Outlinked - Analisi e Pillole";
 
-  const { urn } = await publishLinkedInPost(text, {
-    documentBytes,
-    documentTitle,
-    imageBytes,
-  });
+  let urn: string | undefined;
+  let linkedInError: string | undefined;
+  try {
+    const liRes = await publishLinkedInPost(text, {
+      documentBytes,
+      documentTitle,
+      imageBytes,
+    });
+    urn = liRes.urn;
+  } catch (liErr) {
+    linkedInError = liErr instanceof Error ? liErr.message : String(liErr);
+    console.error(`Pubblicazione LinkedIn fallita per post ${postId}:`, linkedInError);
+  }
 
   // 4. Aggiorna stato nel DB Supabase
   const { error: updateError } = await supabase
     .from("posts")
     .update({
       status: "published",
-      linkedin_post_id: urn,
+      linkedin_post_id: urn ?? null,
       generated_post: text,
       published_at: new Date().toISOString(),
       scheduled_for: null,
@@ -162,10 +211,14 @@ export async function executeUnifiedPostPublish(
       }
     } catch (igError) {
       console.warn("Instagram publishing warning:", igError);
+      instagramResult = {
+        published: false,
+        error: igError instanceof Error ? igError.message : String(igError),
+      };
     }
   }
 
-  // 7. Revalida la cache Next.js del blog
+  // 8. Ulteriore revalidazione cache dopo eventuale aggiornamento instagram_post_id
   try {
     revalidateTag("published_posts");
     revalidatePath("/blog");
@@ -177,5 +230,6 @@ export async function executeUnifiedPostPublish(
     ok: true,
     urn,
     instagram: instagramResult,
+    ...(linkedInError ? { error: linkedInError } : {}),
   };
 }

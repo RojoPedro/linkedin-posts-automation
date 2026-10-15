@@ -34,19 +34,18 @@ export async function generateLinkedInCarouselPdf(
   const defaultTheme = options.theme || options.carousel.theme || "light";
   const defaultTexture = options.texture || options.carousel.texture || "grid";
 
-  // 1. Renderizza tutte le slide in parallelo o in sequenza controllata
-  const renderedSlideBuffers: Buffer[] = [];
-  for (let idx = 0; idx < slides.length; idx++) {
-    const slide = slides[idx];
-    const slideBuffer = await renderInstagramSlideImage({
-      slide,
-      slideIndex: idx,
-      totalSlides: slides.length,
-      themeType: slide.theme || defaultTheme,
-      textureType: slide.texture || defaultTexture,
-    });
-    renderedSlideBuffers.push(slideBuffer);
-  }
+  // 1. Renderizza tutte le slide in parallelo ad alte prestazioni
+  const renderedSlideBuffers = await Promise.all(
+    slides.map((slide, idx) =>
+      renderInstagramSlideImage({
+        slide,
+        slideIndex: idx,
+        totalSlides: slides.length,
+        themeType: slide.theme || defaultTheme,
+        textureType: slide.texture || defaultTexture,
+      })
+    )
+  );
 
   // 2. Assembla le slide in un unico PDF con pdf-lib
   const pdfDoc = await PDFDocument.create();

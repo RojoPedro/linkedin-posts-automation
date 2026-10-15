@@ -624,7 +624,7 @@ export function InstagramSection({ postId, initial }: InstagramSectionProps) {
               {currentSlide.type === "text" && currentSlide.insight && (
                 <div className="flex flex-col gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-accent">⚡ Box "In Parole Povere":</span>
+                    <span className="font-bold text-accent">⚡ Box &quot;In Parole Povere&quot;:</span>
                     <button
                       type="button"
                       onClick={() => updateCurrentSlide({ insight: undefined })}

@@ -9,6 +9,7 @@ import { sendTelegramApprovalNotification } from "@/lib/notifications/telegram";
 import { sendWhatsAppApprovalNotification } from "@/lib/notifications/whatsapp";
 import { fetchArticleText } from "@/lib/article";
 import { attachBlogLinkToLinkedInPost } from "@/lib/linkedin";
+import { generateInstagramCarousel } from "@/lib/llm/instagram-carousel";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -114,20 +115,35 @@ export async function GET(req: Request) {
     if (fetched) articleText = fetched;
   }
 
-  // 5. Generazione bozza completa (Content Engine + MemeAPI)
+  // 5. Generazione bozza completa (Content Engine + MemeAPI + Carosello Instagram)
   const templates = await listImgflipTemplates();
-  const { output, pollOptions, sponsoredCard } = await generateCompleteBlogPost({
-    sourceTitle: selectedPost.source_title,
-    sourceUrl: selectedPost.source_url,
-    sourceText: articleText,
-    topic: selection.topic || selectedPost.topic,
-    availableTemplates: templates,
-  });
+  const [{ output, pollOptions, sponsoredCard }, carousel] = await Promise.all([
+    generateCompleteBlogPost({
+      sourceTitle: selectedPost.source_title,
+      sourceUrl: selectedPost.source_url,
+      sourceText: articleText,
+      topic: selection.topic || selectedPost.topic,
+      availableTemplates: templates,
+    }),
+    generateInstagramCarousel({
+      sourceTitle: selectedPost.source_title,
+      sourceText: articleText,
+      topic: selection.topic || selectedPost.topic,
+    }).catch((err) => {
+      console.warn("Generazione carosello Instagram automatica fallita in daily-pipeline:", err);
+      return null;
+    }),
+  ]);
 
   const { url: memeUrl } = await captionImgflipMeme({
     templateId: output.meme.template_id,
     texts: output.meme.box_texts,
   });
+
+  // Collega il meme alla cover slide del carosello
+  if (carousel && Array.isArray(carousel.slides) && carousel.slides.length > 0 && memeUrl) {
+    carousel.slides[0].meme_url = memeUrl;
+  }
 
   // 6. Salvataggio bozza in Supabase
   const updatePayload = {
@@ -146,6 +162,7 @@ export async function GET(req: Request) {
     generated_post: attachBlogLinkToLinkedInPost(output.linkedin_post, selectedPost.id),
     topic: selection.topic || selectedPost.topic,
     source_text: articleText,
+    instagram_carousel: carousel,
     status: "draft" as const,
     is_read: false,
   };

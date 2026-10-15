@@ -84,9 +84,14 @@ export async function selectBestDailyIdea(
   const text = response.text;
   if (!text) throw new Error("Gemini non ha restituito testo per la selezione dell'idea del giorno");
 
+  const cleanJson = text
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
   let parsed: CuratedSelection;
   try {
-    parsed = JSON.parse(text) as CuratedSelection;
+    parsed = JSON.parse(cleanJson) as CuratedSelection;
   } catch (e) {
     throw new Error(`Parse JSON Curator fallita: ${e instanceof Error ? e.message : e}`);
   }

@@ -29,7 +29,12 @@ export function getQStashReceiver(): Receiver | null {
 }
 
 function getWebhookTargetUrl(postId: string): string {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://outlinked-dashboard.vercel.app";
+  const base =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
+    "https://pedrorojo.com";
   return `${base.replace(/\/$/, "")}/api/posts/${postId}/publish-scheduled`;
 }
 

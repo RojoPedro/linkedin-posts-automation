@@ -85,7 +85,7 @@ export function EditorialBackground() {
     // Gestione Handoff alla Card
     let hoveredCardEl: HTMLElement | null = null;
     let targetCard = { left: 0, top: 0, right: 0, bottom: 0, active: false };
-    let currentCard = { left: 0, top: 0, right: 0, bottom: 0, weight: 0 };
+    const currentCard = { left: 0, top: 0, right: 0, bottom: 0, weight: 0 };
 
     const updateHoveredCard = () => {
       if (hoveredCardEl && document.contains(hoveredCardEl)) {

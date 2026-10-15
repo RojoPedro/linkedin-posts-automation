@@ -54,8 +54,8 @@ export function NewsletterSignup({ topic = "tech" }: { topic?: string }) {
 
       {success ? (
         <div className="mt-5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-600 dark:text-emerald-300 font-medium">
-          📩 <strong>Ti abbiamo inviato un'email di conferma!</strong><br />
-          Controlla la tua casella di posta e clicca sul link per attivare l'iscrizione.
+          📩 <strong>Ti abbiamo inviato un&apos;email di conferma!</strong><br />
+          Controlla la tua casella di posta e clicca sul link per attivare l&apos;iscrizione.
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-5 flex flex-col sm:flex-row gap-2 max-w-md mx-auto relative">

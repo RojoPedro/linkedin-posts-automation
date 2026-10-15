@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { publishToLinkedInIfConnected } from "@/lib/linkedin";
-import { getBlogPost } from "@/lib/blog";
-import { broadcastDailyNewsletter } from "@/lib/email/dispatcher";
+import { executeUnifiedPostPublish } from "@/lib/publishing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
@@ -35,46 +34,28 @@ export async function POST(req: Request) {
   const supabase = createServiceClient();
 
   if (action === "pub") {
-    // 1. Pubblica sul Blog
-    const publishedAt = new Date().toISOString();
-    const { error: updateErr } = await supabase
-      .from("posts")
-      .update({ status: "published", published_at: publishedAt })
-      .eq("id", postId);
-
-    if (updateErr) {
-      await answerCallback(botToken, queryId, `Errore pubblicazione: ${updateErr.message}`);
-      return NextResponse.json({ ok: true });
-    }
-
-    // 2. Prova pubblicazione su LinkedIn se collegato
     try {
-      await publishToLinkedInIfConnected(postId);
-    } catch (e) {
-      console.warn("LinkedIn publish notice:", e);
+      const result = await executeUnifiedPostPublish(postId);
+      const appUrl =
+        process.env.NEXT_PUBLIC_APP_URL ||
+        (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://pedrorojo.com");
+
+      let details = "";
+      if (result.urn) details += "\n💼 Pubblicato su LinkedIn";
+      if (result.instagram?.published) details += "\n📸 Pubblicato su Instagram";
+
+      await answerCallback(botToken, queryId, "✅ Post pubblicato con successo!");
+      await editMessage(
+        botToken,
+        chatId,
+        messageId,
+        `✅ *POST PUBBLICATO SU OUTLINKED*${details}\n\n📅 Data: ${new Date().toLocaleDateString("it-IT")}\n🔗 [Leggi online](${appUrl}/blog/${postId})`,
+      );
+    } catch (pubErr) {
+      const errMsg = pubErr instanceof Error ? pubErr.message : String(pubErr);
+      console.error("Errore executeUnifiedPostPublish da Telegram:", pubErr);
+      await answerCallback(botToken, queryId, `Errore pubblicazione: ${errMsg}`);
     }
-
-    // 3. Spedisci la newsletter agli iscritti confermati
-    try {
-      const blogPost = await getBlogPost(postId);
-      if (blogPost) {
-        await broadcastDailyNewsletter(blogPost);
-      }
-    } catch (e) {
-      console.warn("Newsletter broadcast notice:", e);
-    }
-
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://pedrorojo.com");
-
-    await answerCallback(botToken, queryId, "✅ Post pubblicato con successo su Outlinked!");
-    await editMessage(
-      botToken,
-      chatId,
-      messageId,
-      `✅ *POST PUBBLICATO SU OUTLINKED*\n\n📅 Data: ${new Date().toLocaleDateString("it-IT")}\n🔗 [Leggi online](${appUrl}/blog/${postId})`,
-    );
   } else if (action === "rej") {
     await supabase.from("posts").update({ status: "archived" }).eq("id", postId);
     await answerCallback(botToken, queryId, "❌ Post scartato e archiviato.");

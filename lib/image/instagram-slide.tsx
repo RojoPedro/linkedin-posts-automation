@@ -504,7 +504,7 @@ export function SlideJsx({
                   ➔
                 </div>
                 <span style={{ fontSize: 26, fontWeight: 600, color: theme.fg }}>
-                  Scorri per leggere l'analisi
+                  Scorri per leggere l&apos;analisi
                 </span>
               </div>
             </div>

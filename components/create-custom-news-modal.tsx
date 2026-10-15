@@ -82,7 +82,7 @@ export function CreateCustomNewsModal() {
                   ⚡ Crea News da Link
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  L'AI estrarrà l'articolo e genererà meme, analisi critica, TL;DR e sondaggio.
+                  L&apos;AI estrarrà l&apos;articolo e genererà meme, analisi critica, TL;DR e sondaggio.
                 </p>
               </div>
               <button
@@ -98,7 +98,7 @@ export function CreateCustomNewsModal() {
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  URL dell'articolo o notizia
+                  URL dell&apos;articolo o notizia
                 </label>
                 <input
                   type="url"

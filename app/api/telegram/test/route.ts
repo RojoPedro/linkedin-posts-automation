@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * Endpoint di test per verificare la connessione Telegram e inviare l'ultima bozza creata:
  * GET /api/telegram/test
  */
-export async function GET(req: Request) {
+export async function GET() {
   const env = process.env;
   const botToken = env.TELEGRAM_BOT_TOKEN?.trim();
   const chatId = env.TELEGRAM_CHAT_ID?.trim();

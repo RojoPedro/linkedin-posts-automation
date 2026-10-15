@@ -1,16 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { topicHex } from "@/lib/topic-colors";
 
 interface ShareBarProps {
   title: string;
   topic?: string;
 }
 
-export function ShareBar({ title, topic = "tech" }: ShareBarProps) {
+export function ShareBar({ title }: ShareBarProps) {
   const [copied, setCopied] = useState(false);
-  const accent = topicHex(topic);
 
   const cleanTitle = title.replace(/\[\[(.+?)\]\]/g, "$1");
 

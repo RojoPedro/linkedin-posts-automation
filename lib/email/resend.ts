@@ -81,7 +81,7 @@ export async function sendConfirmationEmail(
   `;
 
   try {
-    let fromAddress = env.RESEND_FROM_EMAIL || "Outlinked <onboarding@resend.dev>";
+    const fromAddress = env.RESEND_FROM_EMAIL || "Outlinked <onboarding@resend.dev>";
     let res = await resend.emails.send({
       from: fromAddress,
       to: recipientEmail,
@@ -274,7 +274,7 @@ export async function sendDailyNewsletterEmail(
   `;
 
   try {
-    let fromAddress = env.RESEND_FROM_EMAIL || "Outlinked <onboarding@resend.dev>";
+    const fromAddress = env.RESEND_FROM_EMAIL || "Outlinked <onboarding@resend.dev>";
     let res = await resend.emails.send({
       from: fromAddress,
       to: recipientEmail,

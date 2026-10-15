@@ -156,17 +156,43 @@ export async function generateCompleteBlogPost(args: {
   const text = response.text;
   if (!text) throw new Error("Gemini non ha restituito output per il Content Engine");
 
+  const cleanJson = text
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
   let parsed: CompleteBlogPostOutput;
   try {
-    parsed = JSON.parse(text) as CompleteBlogPostOutput;
+    parsed = JSON.parse(cleanJson) as CompleteBlogPostOutput;
   } catch (e) {
     throw new Error(`Parse JSON Content Engine fallita: ${e instanceof Error ? e.message : e}`);
   }
 
-  // Validazione template meme
-  const chosen = args.availableTemplates.find((t) => t.id === parsed.meme?.template_id);
+  // Validazione template meme robusta
+  if (!parsed.meme) {
+    parsed.meme = {
+      template_id: "",
+      template_name: "",
+      rationale: "",
+      box_texts: [],
+    };
+  }
+  if (!Array.isArray(parsed.meme.box_texts)) {
+    parsed.meme.box_texts = [];
+  }
+
+  const defaultFallback: ImgflipTemplate = {
+    id: "181913649",
+    name: "Drake Hotline Bling",
+    url: "https://i.imgflip.com/30b1gx.jpg",
+    width: 1200,
+    height: 1200,
+    box_count: 2,
+  };
+  const fallbackTemplate = args.availableTemplates[0] || defaultFallback;
+  const chosen = args.availableTemplates.find((t) => t.id === parsed.meme.template_id);
+
   if (!chosen) {
-    const fallbackTemplate = args.availableTemplates[0];
     parsed.meme.template_id = fallbackTemplate.id;
     parsed.meme.template_name = fallbackTemplate.name;
     parsed.meme.box_texts = Array(fallbackTemplate.box_count).fill("Outlinked Take");

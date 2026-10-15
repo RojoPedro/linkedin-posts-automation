@@ -1,6 +1,6 @@
 import PDFDocument from "pdfkit";
 import sizeOf from "image-size";
-import type { InstagramCarousel, InstagramSlide, InstagramTheme } from "@/lib/types/database";
+import type { InstagramCarousel, InstagramTheme } from "@/lib/types/database";
 
 const THEME_COLORS: Record<InstagramTheme, {
   bg: string;
@@ -174,7 +174,6 @@ export async function generateCanvaVectorPdf(args: {
           });
 
           // Inserisci Meme Vettoriale / Immagine al centro
-          const slideMemeUrl = slide.meme_url || memeUrl;
           const currentMemeBuffer = slide.meme_url && slide.meme_url !== memeUrl 
             ? await fetchImageBuffer(slide.meme_url) 
             : memeBuffer;

@@ -11,6 +11,9 @@ export interface InstagramPublishResult {
 }
 
 function getSiteBaseUrl(): string {
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  }
   if (process.env.NEXT_PUBLIC_SITE_URL) {
     return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
   }
@@ -20,7 +23,7 @@ function getSiteBaseUrl(): string {
   if (process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL.replace(/\/$/, "")}`;
   }
-  return "https://outlinked-dashboard.vercel.app";
+  return "https://pedrorojo.com";
 }
 
 /**
@@ -97,6 +100,11 @@ export async function publishInstagramCarousel(args: {
       })
     );
 
+    // Attendi che tutti i singoli container delle slide siano completati da Meta (status_code === 'FINISHED')
+    await Promise.all(
+      slideItems.map((item) => waitForContainerFinished(item.id, accessToken))
+    );
+
     // Mantiene l'ordine rigoroso 1..N delle slide
     const itemIds = slideItems
       .sort((a, b) => a.idx - b.idx)
@@ -125,8 +133,8 @@ export async function publishInstagramCarousel(args: {
 
     const creationId = carouselData.id;
 
-    // Attendi 2 secondi prima della pubblicazione per consentire l'elaborazione dei media da parte di Meta
-    await new Promise((r) => setTimeout(r, 2000));
+    // Attendi che il contenitore aggregato Carosello sia pronto per la pubblicazione
+    await waitForContainerFinished(creationId, accessToken);
 
     // -------------------------------------------------------------
     // PASSO 3: Pubblicazione effettiva del carosello
@@ -159,3 +167,44 @@ export async function publishInstagramCarousel(args: {
     };
   }
 }
+
+/**
+ * Attende che un container Meta abbia completato il caricamento/elaborazione
+ * eseguendo polling su GET /{containerId}?fields=status_code.
+ * Gli stati ammessi da Meta sono: IN_PROGRESS, FINISHED, ERROR, EXPIRED.
+ */
+async function waitForContainerFinished(
+  containerId: string,
+  accessToken: string,
+  maxWaitMs = 45000,
+  intervalMs = 2000,
+): Promise<void> {
+  const start = Date.now();
+  while (Date.now() - start < maxWaitMs) {
+    const res = await fetch(
+      `${GRAPH_API_BASE}/${containerId}?fields=status_code,status&access_token=${accessToken}`,
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(
+        `Errore controllo stato container ${containerId}: ${data.error?.message || JSON.stringify(data)}`,
+      );
+    }
+
+    const statusCode = data.status_code;
+    if (statusCode === "FINISHED") {
+      return;
+    }
+    if (statusCode === "ERROR" || statusCode === "EXPIRED") {
+      throw new Error(
+        `Container ${containerId} fallito con stato '${statusCode}': ${data.status || JSON.stringify(data)}`,
+      );
+    }
+
+    // Ancora IN_PROGRESS: attendi e riprova
+    await new Promise((r) => setTimeout(r, intervalMs));
+  }
+
+  throw new Error(`Timeout attesa elaborazione container ${containerId} dopo ${maxWaitMs / 1000}s`);
+}
+

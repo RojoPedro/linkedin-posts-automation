@@ -342,18 +342,43 @@ export async function deleteLinkedInPost(urn: string): Promise<void> {
   const supabase = createServiceClient();
   const auth = await getValidAuth(supabase);
 
-  const res = await fetch(
-    `https://api.linkedin.com/v2/ugcPosts/${encodeURIComponent(urn)}`,
-    {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${auth.access_token}`,
-        "X-Restli-Protocol-Version": "2.0.0",
-      },
-    },
-  );
+  const isRestPost =
+    urn.startsWith("urn:li:share:") ||
+    urn.startsWith("urn:li:activity:") ||
+    urn.startsWith("urn:li:post:");
+
+  const endpoint = isRestPost
+    ? `https://api.linkedin.com/rest/posts/${encodeURIComponent(urn)}`
+    : `https://api.linkedin.com/v2/ugcPosts/${encodeURIComponent(urn)}`;
+
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${auth.access_token}`,
+    "X-Restli-Protocol-Version": "2.0.0",
+  };
+  if (isRestPost) {
+    headers["LinkedIn-Version"] = "202608";
+  }
+
+  const res = await fetch(endpoint, {
+    method: "DELETE",
+    headers,
+  });
 
   if (!res.ok && res.status !== 404) {
+    // Se era un fallback su rest/posts e ha fallito, prova ugcPosts prima di lanciare errore
+    if (isRestPost) {
+      const fallbackRes = await fetch(
+        `https://api.linkedin.com/v2/ugcPosts/${encodeURIComponent(urn)}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${auth.access_token}`,
+            "X-Restli-Protocol-Version": "2.0.0",
+          },
+        },
+      );
+      if (fallbackRes.ok || fallbackRes.status === 404) return;
+    }
     const errText = await res.text();
     throw new Error(`LinkedIn delete ${res.status}: ${errText}`);
   }
