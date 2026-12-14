@@ -1,5 +1,7 @@
 # ⚡ Outlinked — Cultura Formato Meme
 
+[![CI](https://github.com/RojoPedro/linkedin-posts-automation/actions/workflows/ci.yml/badge.svg)](https://github.com/RojoPedro/linkedin-posts-automation/actions/workflows/ci.yml)
+
 > **Piattaforma editoriale autonoma per la curatela e pubblicazione quotidiana di pillole informative, analisi critica razionale, meme contestuali e newsletter.**
 
 🌐 **Live Blog:** [pedrorojo.com](https://www.pedrorojo.com)  
