@@ -2,9 +2,8 @@
 
 > **Piattaforma editoriale autonoma per la curatela e pubblicazione quotidiana di pillole informative, analisi critica razionale, meme contestuali e newsletter.**
 
-🌐 **Live Blog:** [pedrorojo.com](https://pedrorojo.com)  
-🎛️ **Dashboard Privata:** [outlinked-dashboard.vercel.app](https://outlinked-dashboard.vercel.app)  
-🤖 **AI Crawlers Context:** [pedrorojo.com/llms.txt](https://pedrorojo.com/llms.txt)
+🌐 **Live Blog:** [pedrorojo.com](https://www.pedrorojo.com)  
+🤖 **AI Crawlers Context:** [pedrorojo.com/llms.txt](https://www.pedrorojo.com/llms.txt)
 
 ---
 
